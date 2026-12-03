@@ -216,7 +216,7 @@ class LeagueTableTest extends TestCase
         $foxtrot = $this->createTeam('Foxtrot FC', null, $manager);
 
         $this->actingAs($official)
-            ->get(route('league-standings'))
+            ->get(route('technical-official.team-groups'))
             ->assertOk()
             ->assertSee('Manage Team Groups')
             ->assertSee('Group A')
@@ -227,7 +227,7 @@ class LeagueTableTest extends TestCase
         $this->patch(route('technical-official.league-standings.groups.teams.update', $groupA), [
             'team_ids' => [$alpha->id, $charlie->id, $delta->id, $echo->id],
         ])
-            ->assertRedirect(route('league-standings'))
+            ->assertRedirect(route('technical-official.team-groups'))
             ->assertSessionHas('status', 'Teams updated for Group A.');
 
         $this->assertDatabaseHas('pasukan', [
@@ -253,7 +253,7 @@ class LeagueTableTest extends TestCase
 
         $this->patch(route('technical-official.league-standings.groups.teams.update', $groupB), [
             'team_ids' => [$bravo->id],
-        ])->assertRedirect(route('league-standings'));
+        ])->assertRedirect(route('technical-official.team-groups'));
 
         $this->assertDatabaseHas('pasukan', [
             'id' => $bravo->id,
@@ -274,7 +274,7 @@ class LeagueTableTest extends TestCase
 
         $this->get(route('league-standings'))
             ->assertOk()
-            ->assertDontSee('Manage Team Groups');
+            ->assertDontSee('name="team_ids[]"', false);
 
         $this->patch($route, [
             'team_ids' => [$team->id],
@@ -283,11 +283,13 @@ class LeagueTableTest extends TestCase
         $this->actingAs($manager)
             ->get(route('league-standings'))
             ->assertOk()
-            ->assertDontSee('Manage Team Groups');
+            ->assertDontSee('name="team_ids[]"', false);
 
         $this->patch($route, [
             'team_ids' => [$team->id],
         ])->assertForbidden();
+
+        $this->get(route('technical-official.team-groups'))->assertForbidden();
 
         $this->assertNull($team->refresh()->id_kumpulan);
     }
@@ -330,7 +332,7 @@ class LeagueTableTest extends TestCase
 
         $this->actingAs($official)
             ->patch(route('technical-official.league-standings.groups.teams.update', $group), [])
-            ->assertRedirect(route('league-standings'));
+            ->assertRedirect(route('technical-official.team-groups'));
 
         $this->assertNull($teamA->refresh()->id_kumpulan);
         $this->assertNull($teamB->refresh()->id_kumpulan);
@@ -338,6 +340,10 @@ class LeagueTableTest extends TestCase
 
     private function createTeam(string $name, ?Kumpulan $group, User $manager): Pasukan
     {
+        if (Pasukan::query()->where('id_pengurus', $manager->id)->exists()) {
+            $manager = User::factory()->create(['role' => User::ROLE_TEAM_MANAGER]);
+        }
+
         return Pasukan::create([
             'nama_pasukan' => $name,
             'nama_kolej' => 'Melaka',

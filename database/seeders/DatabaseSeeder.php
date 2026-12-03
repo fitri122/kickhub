@@ -16,18 +16,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::updateOrCreate(
-            ['email' => 'user@gmail.com'],
-            [
-                'name' => 'Team Manager',
-                'password' => Hash::make('password'),
-                'email_verified_at' => now(),
-                'role' => User::ROLE_TEAM_MANAGER,
-            ],
-        );
-
         User::updateOrCreate(
             ['email' => 'user1@gmail.com'],
             [

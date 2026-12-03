@@ -371,7 +371,7 @@ class TechnicalOfficialMatchControllerTest extends TestCase
         $this->assertDatabaseCount('kumpulan', 1);
         $this->assertDatabaseCount('pasukan', 2);
         $this->assertDatabaseCount('pemain', 2);
-        $this->assertDatabaseCount('users', 2);
+        $this->assertDatabaseCount('users', 3);
     }
 
     public function test_only_technical_officials_can_manage_matches(): void
@@ -411,6 +411,10 @@ class TechnicalOfficialMatchControllerTest extends TestCase
 
     private function createTeam(string $name, Kumpulan $group, User $manager): Pasukan
     {
+        if (Pasukan::query()->where('id_pengurus', $manager->id)->exists()) {
+            $manager = User::factory()->create();
+        }
+
         return Pasukan::create([
             'nama_pasukan' => $name,
             'nama_kolej' => 'Melaka',

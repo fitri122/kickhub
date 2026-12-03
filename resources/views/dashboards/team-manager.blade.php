@@ -52,7 +52,7 @@
                     </span>
                 </a>
 
-                <a href="{{ route('statistics') }}" class="group rounded-2xl border border-white bg-white/90 p-5 shadow-lg shadow-blue-950/5 transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">
+                <a href="{{ route('team-manager.team-view') }}" class="group rounded-2xl border border-white bg-white/90 p-5 shadow-lg shadow-blue-950/5 transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">
                     <span class="grid h-11 w-11 place-items-center rounded-xl bg-indigo-50 text-indigo-800" aria-hidden="true">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 19V5m0 14h17M8 15v-4m5 4V7m5 8v-6" />
@@ -60,8 +60,8 @@
                     </span>
                     <span class="mt-4 flex items-center justify-between gap-3">
                         <span>
-                            <span class="block font-extrabold text-[#111b48]">{{ __('Tournament Statistics') }}</span>
-                            <span class="mt-1 block text-sm text-gray-500">{{ __('Explore scorers and clean sheets.') }}</span>
+                            <span class="block font-extrabold text-[#111b48]">{{ __('Team View') }}</span>
+                            <span class="mt-1 block text-sm text-gray-500">{{ __('Manage your team roster and registration details.') }}</span>
                         </span>
                         <span class="text-lg text-blue-800 transition group-hover:translate-x-1" aria-hidden="true">&rarr;</span>
                     </span>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Jurulatih;
 use App\Models\Pasukan;
 use App\Models\Pemain;
 use App\Models\PencapaianPemain;
@@ -16,15 +17,55 @@ class TechnicalOfficialRosterControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_technical_official_dashboard_links_to_team_rosters(): void
+    public function test_technical_official_dashboard_links_to_separate_player_and_coach_management(): void
     {
         $official = User::factory()->create(['role' => User::ROLE_TECHNICAL_OFFICIAL]);
 
         $this->actingAs($official)
             ->get(route('technical-official.dashboard'))
             ->assertOk()
-            ->assertSee('Team Rosters')
-            ->assertSee('href="'.route('technical-official.rosters.index').'"', false);
+            ->assertSee('Player Management')
+            ->assertSee('href="'.route('technical-official.players.index').'"', false)
+            ->assertSee('Coach Management')
+            ->assertSee('href="'.route('technical-official.coaches.index').'"', false)
+            ->assertDontSee('Team Rosters');
+    }
+
+    public function test_player_and_coach_management_pages_show_only_their_own_functions(): void
+    {
+        $official = User::factory()->create(['role' => User::ROLE_TECHNICAL_OFFICIAL]);
+        $team = $this->createTeam($official, 'KickHub United');
+        $this->createPlayer($team, 'Listed Player');
+        Jurulatih::create([
+            'id_pasukan' => $team->id,
+            'nama' => 'Listed Coach',
+            'umur' => 42,
+        ]);
+
+        $this->actingAs($official)
+            ->get(route('technical-official.players.index'))
+            ->assertOk()
+            ->assertSee('Player Management')
+            ->assertSee('href="'.route('technical-official.players.teams.show', $team).'"', false);
+
+        $this->get(route('technical-official.players.teams.show', $team))
+            ->assertOk()
+            ->assertSee('Listed Player')
+            ->assertSee('Add player')
+            ->assertDontSee('Listed Coach')
+            ->assertDontSee('Add coach');
+
+        $this->get(route('technical-official.coaches.index'))
+            ->assertOk()
+            ->assertSee('Coach Management')
+            ->assertSee('href="'.route('technical-official.coaches.teams.show', $team).'"', false);
+
+        $this->get(route('technical-official.coaches.teams.show', $team))
+            ->assertOk()
+            ->assertSee('Listed Coach')
+            ->assertSee('Add coach')
+            ->assertDontSee('Listed Player')
+            ->assertDontSee('Add player');
     }
 
     public function test_technical_official_can_add_a_player_and_coach_manually(): void
@@ -41,7 +82,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
                 'player_role' => 'Captain',
                 'player_position' => 'Midfielder',
             ])
-            ->assertRedirect(route('technical-official.rosters.teams.show', $team))
+            ->assertRedirect(route('technical-official.players.teams.show', $team))
             ->assertSessionHas('status', 'Player added successfully.');
 
         $this->assertDatabaseHas('pemain', [
@@ -57,7 +98,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
             'coach_name' => 'New Coach',
             'coach_age' => 42,
         ])
-            ->assertRedirect(route('technical-official.rosters.teams.show', $team))
+            ->assertRedirect(route('technical-official.coaches.teams.show', $team))
             ->assertSessionHas('status', 'Coach added successfully.');
 
         $this->assertDatabaseHas('jurulatih', [
@@ -122,13 +163,23 @@ class TechnicalOfficialRosterControllerTest extends TestCase
             ->assertSee('National');
     }
 
+    public function test_player_csv_template_contains_only_the_four_input_columns(): void
+    {
+        $official = User::factory()->create(['role' => User::ROLE_TECHNICAL_OFFICIAL]);
+
+        $this->actingAs($official)
+            ->get(route('technical-official.rosters.player-template'))
+            ->assertDownload('player-roster-template.csv')
+            ->assertStreamedContent("name,national_id,jersey_number,age\n");
+    }
+
     public function test_technical_official_can_import_player_and_coach_csv_files(): void
     {
         $official = User::factory()->create(['role' => User::ROLE_TECHNICAL_OFFICIAL]);
         $team = $this->createTeam($official, 'KickHub United');
         $playerFile = UploadedFile::fake()->createWithContent(
             'players.csv',
-            "name,national_id,jersey_number,age,role,position\nImported Player,123456789012,7,20,Player,Forward\n",
+            "name,national_id,jersey_number,age\nImported Player,123456789012,7,20\n",
         );
         $coachFile = UploadedFile::fake()->createWithContent(
             'coaches.csv',
@@ -137,18 +188,21 @@ class TechnicalOfficialRosterControllerTest extends TestCase
 
         $this->actingAs($official)
             ->post(route('technical-official.rosters.players.import', $team), ['players_file' => $playerFile])
-            ->assertRedirect(route('technical-official.rosters.teams.show', $team))
+            ->assertRedirect(route('technical-official.players.teams.show', $team))
             ->assertSessionHas('status', '1 players imported successfully.');
 
         $this->assertDatabaseHas('pemain', [
             'id_pasukan' => $team->id,
             'nama' => 'Imported Player',
             'no_ic' => '123456789012',
-            'position' => 'Forward',
+            'no_jersi' => 7,
+            'umur' => 20,
+            'role_pemain' => 'Player',
+            'position' => '',
         ]);
 
         $this->post(route('technical-official.rosters.coaches.import', $team), ['coaches_file' => $coachFile])
-            ->assertRedirect(route('technical-official.rosters.teams.show', $team))
+            ->assertRedirect(route('technical-official.coaches.teams.show', $team))
             ->assertSessionHas('status', '1 coaches imported successfully.');
 
         $this->assertDatabaseHas('jurulatih', [
@@ -165,22 +219,25 @@ class TechnicalOfficialRosterControllerTest extends TestCase
         $temporaryPath = tempnam(sys_get_temp_dir(), 'roster-');
         $writer = new XLSXWriter;
         $writer->openToFile($temporaryPath);
-        $writer->addRow(Row::fromValues(['name', 'national_id', 'jersey_number', 'age', 'role', 'position']));
-        $writer->addRow(Row::fromValues(['Excel Player', '223456789012', '9', '19', 'Player', 'Defender']));
+        $writer->addRow(Row::fromValues(['name', 'national_id', 'jersey_number', 'age']));
+        $writer->addRow(Row::fromValues(['Excel Player', '223456789012', '9', '19']));
         $writer->close();
         $file = UploadedFile::fake()->createWithContent('players.xlsx', file_get_contents($temporaryPath));
         unlink($temporaryPath);
 
         $this->actingAs($official)
             ->post(route('technical-official.rosters.players.import', $team), ['players_file' => $file])
-            ->assertRedirect(route('technical-official.rosters.teams.show', $team))
+            ->assertRedirect(route('technical-official.players.teams.show', $team))
             ->assertSessionHas('status', '1 players imported successfully.');
 
         $this->assertDatabaseHas('pemain', [
             'id_pasukan' => $team->id,
             'nama' => 'Excel Player',
             'no_ic' => '223456789012',
-            'position' => 'Defender',
+            'no_jersi' => 9,
+            'umur' => 19,
+            'role_pemain' => 'Player',
+            'position' => '',
         ]);
     }
 
@@ -190,7 +247,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
         $team = $this->createTeam($official, 'KickHub United');
         $file = UploadedFile::fake()->createWithContent(
             'players.csv',
-            "name,national_id,jersey_number,age,role,position\nValid Player,323456789012,7,20,Player,Forward\nInvalid Player,not-an-id,8,19,Player,Defender\n",
+            "name,national_id,jersey_number,age\nValid Player,323456789012,7,20\nInvalid Player,not-an-id,8,19\n",
         );
 
         $this->actingAs($official)
@@ -211,9 +268,17 @@ class TechnicalOfficialRosterControllerTest extends TestCase
 
         $this->get(route('technical-official.rosters.index'))
             ->assertRedirect(route('login'));
+        $this->get(route('technical-official.players.index'))
+            ->assertRedirect(route('login'));
+        $this->get(route('technical-official.coaches.index'))
+            ->assertRedirect(route('login'));
 
         $this->actingAs($manager)
             ->get(route('technical-official.rosters.index'))
+            ->assertForbidden();
+        $this->get(route('technical-official.players.index'))
+            ->assertForbidden();
+        $this->get(route('technical-official.coaches.index'))
             ->assertForbidden();
 
         $this->actingAs($official)
@@ -225,6 +290,10 @@ class TechnicalOfficialRosterControllerTest extends TestCase
 
     private function createTeam(User $manager, string $name): Pasukan
     {
+        if (Pasukan::query()->where('id_pengurus', $manager->id)->exists()) {
+            $manager = User::factory()->create();
+        }
+
         return Pasukan::create([
             'nama_pasukan' => $name,
             'nama_kolej' => 'Melaka',

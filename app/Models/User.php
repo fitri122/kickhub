@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -46,10 +47,9 @@ class User extends Authenticatable
         };
     }
 
-    // Seorang pengurus boleh mengurus banyak pasukan
-    public function pasukan(): HasMany
+    public function pasukan(): HasOne
     {
-        return $this->hasMany(Pasukan::class, 'id_pengurus');
+        return $this->hasOne(Pasukan::class, 'id_pengurus');
     }
 
     // Log aktiviti pengguna ini

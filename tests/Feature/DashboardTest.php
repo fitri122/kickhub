@@ -36,7 +36,6 @@ class DashboardTest extends TestCase
 
     public function test_dashboard_lists_all_eight_registered_teams_without_duplicates(): void
     {
-        $manager = User::factory()->create();
         $teamNames = [
             'KV Datuk Seri Abu Zahar Isnin',
             'KV Kuala Klawang',
@@ -52,7 +51,7 @@ class DashboardTest extends TestCase
             Pasukan::create([
                 'nama_pasukan' => $teamName,
                 'nama_kolej' => $teamName,
-                'id_pengurus' => $manager->id,
+                'id_pengurus' => User::factory()->create(['role' => User::ROLE_TEAM_MANAGER])->id,
             ]);
         }
 
@@ -118,6 +117,12 @@ class DashboardTest extends TestCase
             Pasukan::query()->where('logo', 'images/kvdsazi.jpg')->count(),
         );
         $this->assertSame(7, Pasukan::query()->whereNull('logo')->count());
+        $this->assertSame(8, User::query()->where('role', User::ROLE_TEAM_MANAGER)->count());
+        $this->assertSame(8, Pasukan::query()->distinct('id_pengurus')->count('id_pengurus'));
+        $this->assertSame(
+            1,
+            Pasukan::query()->where('id_pengurus', User::query()->where('email', 'user@gmail.com')->value('id'))->count(),
+        );
         $this->assertDatabaseHas('pasukan', [
             'nama_pasukan' => 'KV Datuk Seri Abu Zahar Isnin',
             'nama_kolej' => 'Melaka',

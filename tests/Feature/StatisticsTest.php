@@ -180,6 +180,10 @@ class StatisticsTest extends TestCase
 
     private function createTeam(string $name, User $manager, ?string $logo = null): Pasukan
     {
+        if (Pasukan::query()->where('id_pengurus', $manager->id)->exists()) {
+            $manager = User::factory()->create();
+        }
+
         return Pasukan::create([
             'nama_pasukan' => $name,
             'nama_kolej' => 'Melaka',

@@ -20,6 +20,19 @@ class LeagueTableController extends Controller
         return $this->render('groups');
     }
 
+    public function manageGroups(): View
+    {
+        return view('technical-official.team-groups', [
+            'teams' => Pasukan::query()->orderBy('nama_pasukan')->get(['id', 'nama_pasukan', 'id_kumpulan']),
+            'groups' => Kumpulan::query()->orderBy('nama_kumpulan')->get(['id', 'nama_kumpulan']),
+            'assignedTeamIdsByGroup' => Pasukan::query()
+                ->get(['id', 'id_kumpulan'])
+                ->groupBy('id_kumpulan')
+                ->map(fn ($groupTeams) => $groupTeams->pluck('id')->map(fn (int $id): string => (string) $id)->values())
+                ->all(),
+        ]);
+    }
+
     private function render(string $page): View
     {
         $teams = Pasukan::query()
@@ -149,11 +162,6 @@ class LeagueTableController extends Controller
             'activePage' => $page,
             'hasGroupColumn' => $page === 'overall',
             'teams' => $teams,
-            'groups' => $groups,
-            'assignedTeamIdsByGroup' => $teams
-                ->groupBy('id_kumpulan')
-                ->map(fn ($groupTeams) => $groupTeams->pluck('id')->map(fn (int $id): string => (string) $id)->values())
-                ->all(),
             'tables' => $page === 'overall' ? [$overallTable] : $groupTables,
         ]);
     }

@@ -14,9 +14,22 @@ class TeamSeeder extends Seeder
      */
     public function run(): void
     {
-        $manager = User::query()
-            ->where('email', 'user@gmail.com')
-            ->firstOrFail();
+        $this->call(TeamManagerSeeder::class);
+
+        $managerEmails = [
+            'user@gmail.com',
+            'manager2@kickhub.local',
+            'manager3@kickhub.local',
+            'manager4@kickhub.local',
+            'manager5@kickhub.local',
+            'manager6@kickhub.local',
+            'manager7@kickhub.local',
+            'manager8@kickhub.local',
+        ];
+        $managers = User::query()
+            ->whereIn('email', $managerEmails)
+            ->get()
+            ->keyBy('email');
 
         $groups = [
             'Kumpulan A' => Kumpulan::firstOrCreate(['nama_kumpulan' => 'Kumpulan A']),
@@ -49,13 +62,15 @@ class TeamSeeder extends Seeder
             'KV Juaseh' => null,
         ];
 
+        $managerIndex = 0;
+
         foreach ($teams as $groupName => $teamsInGroup) {
             foreach ($teamsInGroup as $teamName => $state) {
                 Pasukan::updateOrCreate(
                     ['nama_pasukan' => $teamName],
                     [
                         'nama_kolej' => $state,
-                        'id_pengurus' => $manager->id,
+                        'id_pengurus' => $managers[$managerEmails[$managerIndex++]]->id,
                         'id_kumpulan' => $groups[$groupName]->id,
                         'logo' => $teamLogos[$teamName] ?? null,
                     ],

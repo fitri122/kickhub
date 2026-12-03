@@ -24,7 +24,7 @@ class RosterSpreadsheetImporter
      */
     public function importPlayers(Pasukan $team, UploadedFile $file): int
     {
-        $rows = $this->readRows($file, ['name', 'national_id', 'jersey_number', 'age', 'role', 'position'], 'players_file');
+        $rows = $this->readRows($file, ['name', 'national_id', 'jersey_number', 'age'], 'players_file');
         $validatedRows = [];
         $seenNationalIds = [];
 
@@ -34,8 +34,6 @@ class RosterSpreadsheetImporter
                 'national_id' => ['required', 'digits:12'],
                 'jersey_number' => ['required', 'integer', 'min:0', 'max:65535'],
                 'age' => ['nullable', 'integer', 'min:1', 'max:255'],
-                'role' => ['required', 'string', 'max:255'],
-                'position' => ['required', 'string', 'max:255'],
             ]);
 
             if ($validator->fails()) {
@@ -68,8 +66,8 @@ class RosterSpreadsheetImporter
                     'no_ic' => $row['national_id'],
                     'no_jersi' => $row['jersey_number'],
                     'umur' => $row['age'] ?: null,
-                    'role_pemain' => $row['role'],
-                    'position' => $row['position'],
+                    'role_pemain' => 'Player',
+                    'position' => '',
                 ]);
             }
         });

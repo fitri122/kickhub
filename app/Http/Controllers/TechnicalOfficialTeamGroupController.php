@@ -33,7 +33,7 @@ class TechnicalOfficialTeamGroupController extends Controller
         });
 
         return redirect()
-            ->route('league-standings')
+            ->route('technical-official.team-groups')
             ->with('status', __('Teams updated for :group.', [
                 'group' => str_replace('Kumpulan ', 'Group ', $kumpulan->nama_kumpulan),
             ]));

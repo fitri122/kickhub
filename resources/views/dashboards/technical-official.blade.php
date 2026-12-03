@@ -20,8 +20,8 @@
                 <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-blue-800">{{ __('Technical official tools') }}</p>
                 <h2 id="official-links-heading" class="mt-1 text-xl font-black text-[#111b48]">{{ __('Quick access') }}</h2>
             </div>
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <a href="{{ route('league-table') }}" class="group rounded-2xl border border-white bg-white/90 p-5 shadow-lg shadow-blue-950/5 transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+                <a href="{{ route('technical-official.team-groups') }}" class="group rounded-2xl border border-white bg-white/90 p-5 shadow-lg shadow-blue-950/5 transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">
                     <span class="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-blue-900" aria-hidden="true">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                             <rect x="3.5" y="5" width="17" height="16" rx="2" />
@@ -30,8 +30,8 @@
                     </span>
                     <span class="mt-4 flex items-center justify-between gap-3">
                         <span>
-                            <span class="block font-extrabold text-[#111b48]">{{ __('Groups') }}</span>
-                            <span class="mt-1 block text-sm text-gray-500">{{ __('View teams and their league standings.') }}</span>
+                            <span class="block font-extrabold text-[#111b48]">{{ __('Manage Team Groups') }}</span>
+                            <span class="mt-1 block text-sm text-gray-500">{{ __('Assign teams to their tournament groups.') }}</span>
                         </span>
                         <span class="text-lg text-blue-800 transition group-hover:translate-x-1" aria-hidden="true">&rarr;</span>
                     </span>
@@ -69,7 +69,7 @@
                     </span>
                 </a>
 
-                <a href="{{ route('technical-official.rosters.index') }}" class="group rounded-2xl border border-white bg-white/90 p-5 shadow-lg shadow-blue-950/5 transition hover:-translate-y-1 hover:border-emerald-200 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">
+                <a href="{{ route('technical-official.players.index') }}" class="group rounded-2xl border border-white bg-white/90 p-5 shadow-lg shadow-blue-950/5 transition hover:-translate-y-1 hover:border-emerald-200 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">
                     <span class="grid h-11 w-11 place-items-center rounded-xl bg-emerald-50 text-emerald-800" aria-hidden="true">
                         <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m17-10v6m3-3h-6M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
@@ -77,8 +77,23 @@
                     </span>
                     <span class="mt-4 flex items-center justify-between gap-3">
                         <span>
-                            <span class="block font-extrabold text-[#111b48]">{{ __('Team Rosters') }}</span>
-                            <span class="mt-1 block text-sm text-gray-500">{{ __('Add and update players and coaches.') }}</span>
+                            <span class="block font-extrabold text-[#111b48]">{{ __('Player Management') }}</span>
+                            <span class="mt-1 block text-sm text-gray-500">{{ __('Register, update, and manage player information.') }}</span>
+                        </span>
+                        <span class="text-lg text-blue-800 transition group-hover:translate-x-1" aria-hidden="true">&rarr;</span>
+                    </span>
+                </a>
+
+                <a href="{{ route('technical-official.coaches.index') }}" class="group rounded-2xl border border-white bg-white/90 p-5 shadow-lg shadow-blue-950/5 transition hover:-translate-y-1 hover:border-amber-200 hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-amber-600 focus:ring-offset-2">
+                    <span class="grid h-11 w-11 place-items-center rounded-xl bg-amber-50 text-amber-800" aria-hidden="true">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m17-10v6m3-3h-6M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                        </svg>
+                    </span>
+                    <span class="mt-4 flex items-center justify-between gap-3">
+                        <span>
+                            <span class="block font-extrabold text-[#111b48]">{{ __('Coach Management') }}</span>
+                            <span class="mt-1 block text-sm text-gray-500">{{ __('Register, update, and manage coach information.') }}</span>
                         </span>
                         <span class="text-lg text-blue-800 transition group-hover:translate-x-1" aria-hidden="true">&rarr;</span>
                     </span>

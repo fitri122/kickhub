@@ -56,3 +56,7 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Team manager accounts
+
+The local demo seeder provisions eight team-manager accounts. Generated passwords are printed only when accounts are first created; store that output securely before closing the terminal. When the ownership migration finds the legacy `user@gmail.com` account already acting as a team manager, it rotates that account's password and prints the new one. If a password is lost, use the application's password-reset flow after configuring mail delivery; rerunning the seeder will not display an existing password.

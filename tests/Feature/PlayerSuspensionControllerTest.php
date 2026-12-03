@@ -307,6 +307,10 @@ class PlayerSuspensionControllerTest extends TestCase
 
     private function createTeam(User $manager, string $name): Pasukan
     {
+        if (Pasukan::query()->where('id_pengurus', $manager->id)->exists()) {
+            $manager = User::factory()->create();
+        }
+
         return Pasukan::create([
             'nama_pasukan' => $name,
             'nama_kolej' => 'Melaka',

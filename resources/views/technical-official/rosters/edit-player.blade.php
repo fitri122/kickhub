@@ -1,10 +1,12 @@
 <x-app-layout>
     <div class="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6 lg:py-12">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <a href="{{ route('technical-official.rosters.teams.show', $team) }}" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-blue-100 bg-white/80 px-3 text-sm font-bold text-blue-900 shadow-sm transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">
-                <span aria-hidden="true">&larr;</span> {{ __('Back to :team roster', ['team' => $team->nama_pasukan]) }}
+            <a href="{{ $isTeamManager ? route('team-manager.players.index') : route('technical-official.players.teams.show', $team) }}" class="inline-flex min-h-10 items-center gap-2 rounded-xl border border-blue-100 bg-white/80 px-3 text-sm font-bold text-blue-900 shadow-sm transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">
+                <span aria-hidden="true">&larr;</span> {{ $isTeamManager ? __('Player Management') : __('Back to :team roster', ['team' => $team->nama_pasukan]) }}
             </a>
-            <a href="{{ route('technical-official.dashboard') }}" class="text-sm font-semibold text-blue-900 underline decoration-blue-200 underline-offset-4 hover:text-blue-700">{{ __('Technical Official Dashboard') }}</a>
+            @unless ($isTeamManager)
+                <a href="{{ route('technical-official.dashboard') }}" class="text-sm font-semibold text-blue-900 underline decoration-blue-200 underline-offset-4 hover:text-blue-700">{{ __('Technical Official Dashboard') }}</a>
+            @endunless
         </div>
 
         @if (session('status'))
@@ -17,7 +19,7 @@
             <p class="mt-2 text-blue-100">{{ $team->nama_pasukan }}</p>
         </section>
 
-        <form method="POST" action="{{ route('technical-official.rosters.players.update', [$team, $player]) }}" class="space-y-7 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
+        <form method="POST" action="{{ $isTeamManager ? route('team-manager.players.update', $player) : route('technical-official.rosters.players.update', [$team, $player]) }}" enctype="multipart/form-data" class="space-y-7 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
             @csrf
             @method('PUT')
 
@@ -46,19 +48,26 @@
                     </div>
                     <div>
                         <label for="player-role" class="text-sm font-semibold text-gray-700">{{ __('Role') }}</label>
-                        <input id="player-role" name="role" value="{{ old('role', $player->role_pemain) }}" required maxlength="255" list="player-role-options" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-700 focus:ring-blue-700">
-                        <datalist id="player-role-options">
-                            <option value="Player"></option>
-                            <option value="Captain"></option>
-                            <option value="Vice Captain"></option>
-                            <option value="Demo Player"></option>
-                        </datalist>
+                        <select id="player-role" name="role" required class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-700 focus:ring-blue-700">
+                            @foreach (['Player', 'Captain', 'Vice Captain'] as $role)
+                                <option value="{{ $role }}" @selected(old('role', in_array($player->role_pemain, ['Player', 'Captain', 'Vice Captain'], true) ? $player->role_pemain : 'Player') === $role)>{{ __($role) }}</option>
+                            @endforeach
+                        </select>
                         @error('role')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
                     </div>
                     <div class="sm:col-span-2">
                         <label for="player-position" class="text-sm font-semibold text-gray-700">{{ __('Position') }}</label>
                         <input id="player-position" name="position" value="{{ old('position', $player->position) }}" required maxlength="255" class="mt-1 w-full rounded-lg border-gray-300 text-sm focus:border-blue-700 focus:ring-blue-700">
                         @error('position')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="player-image" class="text-sm font-semibold text-gray-700">{{ __('Profile picture') }}</label>
+                        @if ($player->gambar)
+                            <img src="{{ asset($player->gambar) }}" alt="{{ $player->nama }}" class="mt-2 h-20 w-20 rounded-xl object-cover">
+                        @endif
+                        <input id="player-image" name="player_image" type="file" accept=".jpg,.jpeg,.png,.webp" class="mt-2 block w-full rounded-lg border border-gray-300 bg-white text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-blue-900 hover:file:bg-blue-100">
+                        <p class="mt-1 text-xs text-gray-500">{{ __('Upload a JPG, PNG, or WebP image up to 2 MB. Leave blank to keep the current picture.') }}</p>
+                        @error('player_image')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
                     </div>
                 </div>
             </section>
@@ -93,7 +102,7 @@
             </section>
 
             <div class="flex flex-wrap justify-end gap-3 border-t border-gray-100 pt-5">
-                <a href="{{ route('technical-official.rosters.teams.show', $team) }}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">{{ __('Cancel') }}</a>
+                <a href="{{ $isTeamManager ? route('team-manager.players.index') : route('technical-official.players.teams.show', $team) }}" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50">{{ __('Cancel') }}</a>
                 <button type="submit" class="rounded-lg bg-blue-900 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">{{ __('Save changes') }}</button>
             </div>
         </form>
