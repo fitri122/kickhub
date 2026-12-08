@@ -28,9 +28,9 @@ class TechnicalOfficialMatchControllerTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.matches.create'))
             ->assertOk()
-            ->assertSee('Choose a group first')
-            ->assertSee('Team 1')
-            ->assertSee('Team 2')
+            ->assertSee(__('Choose a group first'))
+            ->assertSee(__('Team 1'))
+            ->assertSee(__('Team 2'))
             ->assertSee('optgroup x-bind:label="team.name"', false);
 
         $this->post(route('technical-official.matches.store'), [
@@ -59,7 +59,7 @@ class TechnicalOfficialMatchControllerTest extends TestCase
 
         $this->get(route('schedule'))
             ->assertOk()
-            ->assertSee('Match #'.$match->id);
+            ->assertSee('Perlawanan #'.$match->id);
     }
 
     public function test_technical_official_can_set_and_clear_an_optional_match_label(): void
@@ -73,8 +73,8 @@ class TechnicalOfficialMatchControllerTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.matches.create'))
             ->assertOk()
-            ->assertSee('Match Name / Stage (Optional)')
-            ->assertSee('e.g. Semi Final or Final');
+            ->assertSee(__('Match Name / Stage (Optional)'))
+            ->assertSee(__('e.g. Semi Final or Final'));
 
         $this->post(route('technical-official.matches.store'), [
             ...$this->matchInput($group, $home, $away),
@@ -90,11 +90,11 @@ class TechnicalOfficialMatchControllerTest extends TestCase
         $this->get(route('schedule'))
             ->assertOk()
             ->assertSee('Semi Final')
-            ->assertDontSee('Match #'.$match->id);
+            ->assertDontSee('Perlawanan #'.$match->id);
         $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSee('Semi Final')
-            ->assertDontSee('Match #'.$match->id);
+            ->assertDontSee('Perlawanan #'.$match->id);
 
         $this->put(route('technical-official.matches.update', $match), [
             ...$this->matchInput($group, $home, $away),
@@ -104,7 +104,7 @@ class TechnicalOfficialMatchControllerTest extends TestCase
         $this->assertNull($match->refresh()->match_label);
         $this->get(route('schedule'))
             ->assertOk()
-            ->assertSee('Match #'.$match->id);
+            ->assertSee('Perlawanan #'.$match->id);
     }
 
     public function test_match_label_cannot_exceed_255_characters(): void
@@ -188,7 +188,7 @@ class TechnicalOfficialMatchControllerTest extends TestCase
             ->assertOk()
             ->assertSee('Home Scorer')
             ->assertSee('Away Scorer')
-            ->assertSee('Red card');
+            ->assertSee(__('Red card'));
     }
 
     public function test_match_update_replaces_fixture_details_and_recorded_events(): void
@@ -311,14 +311,17 @@ class TechnicalOfficialMatchControllerTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.matches.index'))
             ->assertOk()
-            ->assertSee('Delete All Matches')
-            ->assertSeeInOrder(['Match #1', 'Match #2'])
+            ->assertSee(__('Delete All Matches'))
+            ->assertSeeInOrder(['Perlawanan #1', 'Perlawanan #2'])
             ->assertSee('action="'.route('technical-official.matches.destroy', $matchToDelete).'"', false)
-            ->assertSee('Delete Home FC vs Away FC and its recorded goals and cards?', false);
+            ->assertSee(__('Delete :team1 vs :team2 and its recorded goals and cards? This cannot be undone.', [
+                'team1' => 'Home FC',
+                'team2' => 'Away FC',
+            ]), false);
 
         $this->delete(route('technical-official.matches.destroy', $matchToDelete))
             ->assertRedirect(route('technical-official.matches.index'))
-            ->assertSessionHas('status', 'Match and its recorded goals and cards deleted successfully.');
+            ->assertSessionHas('status', __('Match and its recorded goals and cards deleted successfully.'));
 
         $this->assertModelMissing($matchToDelete);
         $this->assertModelExists($matchToKeep);
@@ -362,7 +365,7 @@ class TechnicalOfficialMatchControllerTest extends TestCase
         $this->actingAs($official)
             ->delete(route('technical-official.matches.destroy-all'))
             ->assertRedirect(route('technical-official.matches.index'))
-            ->assertSessionHas('status', 'All matches and their recorded goals and cards deleted successfully.');
+            ->assertSessionHas('status', __('All matches and their recorded goals and cards deleted successfully.'));
 
         $this->assertDatabaseCount('perlawanan', 0);
         $this->assertDatabaseCount('jaringan_gol', 0);
@@ -417,7 +420,7 @@ class TechnicalOfficialMatchControllerTest extends TestCase
 
         return Pasukan::create([
             'nama_pasukan' => $name,
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $manager->id,
             'id_kumpulan' => $group->id,
         ]);

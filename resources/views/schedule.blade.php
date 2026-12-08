@@ -66,7 +66,7 @@
                                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                                     <span class="font-bold text-gray-900">{{ $match->displayLabel($loop->iteration) }}</span>
                                     <span class="text-gray-300" aria-hidden="true">|</span>
-                                    <span class="font-medium text-gray-600">{{ $match->tarikh->format('D, d M Y') }}</span>
+                                    <span class="font-medium text-gray-600">{{ $match->tarikh->locale(app()->getLocale())->translatedFormat('D, d M Y') }}</span>
                                     <span class="font-medium text-gray-600">{{ $match->display_time }}</span>
                                 </div>
 

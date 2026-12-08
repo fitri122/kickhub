@@ -145,22 +145,22 @@ class LeagueTableTest extends TestCase
         $overallResponse = $this->get(route('league-table'))->assertOk();
         $groupsResponse = $this->get(route('league-standings'))->assertOk();
 
-        $overallResponse->assertSee('Overall League Standings')
+        $overallResponse->assertSee(__('Overall League Standings'))
             ->assertSee(route('league-standings'))
-            ->assertSee('Group A')
-            ->assertSee('Group B')
-            ->assertSee('GP (Group)')
-            ->assertSee('Goals For')
-            ->assertSee('Goals Against')
-            ->assertSee('Goal Difference')
-            ->assertSee('Yellow Card')
-            ->assertSee('Red Card')
+            ->assertSee('Kumpulan A')
+            ->assertSee('Kumpulan B')
+            ->assertSee('GP (Kumpulan)')
+            ->assertSee(__('Goals For'))
+            ->assertSee(__('Goals Against'))
+            ->assertSee(__('Goal Difference'))
+            ->assertSee(__('Yellow Card'))
+            ->assertSee(__('Red Card'))
             ->assertSee('PTS');
-        $overallResponse->assertSeeInOrder(['GP (Group)', 'P', 'W', 'D', 'L', 'GF', 'GA', 'GD', 'YC', 'RC', 'PTS']);
+        $overallResponse->assertSeeInOrder(['GP (Kumpulan)', 'P', 'W', 'D', 'L', 'GF', 'GA', 'GD', 'YC', 'RC', 'PTS']);
         $overallResponse->assertSeeInOrder(['Alpha FC', 'Charlie FC', 'Delta FC', 'Bravo FC']);
         $overallResponse->assertSeeInOrder([
             'Alpha FC',
-            'Group A',
+            'Kumpulan A',
             '1',
             '1',
             '0',
@@ -174,7 +174,7 @@ class LeagueTableTest extends TestCase
         ]);
         $overallResponse->assertSeeInOrder([
             'Delta FC',
-            'Group B',
+            'Kumpulan B',
             '1',
             '0',
             '0',
@@ -189,10 +189,10 @@ class LeagueTableTest extends TestCase
 
         $overallHtml = $overallResponse->getContent();
         $groupsHtml = $groupsResponse->getContent();
-        $this->assertSame(1, substr_count($overallHtml, 'GP (Group)'));
-        $this->assertSame(0, substr_count($groupsHtml, 'GP (Group)'));
-        $groupsResponse->assertSee('Group A')
-            ->assertSee('Group B')
+        $this->assertSame(1, substr_count($overallHtml, 'GP (Kumpulan)'));
+        $this->assertSame(0, substr_count($groupsHtml, 'GP (Kumpulan)'));
+        $groupsResponse->assertSee('Kumpulan A')
+            ->assertSee('Kumpulan B')
             ->assertSee(route('league-table'))
             ->assertDontSee('id="overall-standings"', false);
 
@@ -218,9 +218,9 @@ class LeagueTableTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.team-groups'))
             ->assertOk()
-            ->assertSee('Manage Team Groups')
-            ->assertSee('Group A')
-            ->assertSee('Group B')
+            ->assertSee(__('Manage Team Groups'))
+            ->assertSee('Kumpulan A')
+            ->assertSee('Kumpulan B')
             ->assertSee(route('technical-official.league-standings.groups.teams.update', $groupA), false)
             ->assertSee('name="team_ids[]"', false);
 
@@ -228,7 +228,7 @@ class LeagueTableTest extends TestCase
             'team_ids' => [$alpha->id, $charlie->id, $delta->id, $echo->id],
         ])
             ->assertRedirect(route('technical-official.team-groups'))
-            ->assertSessionHas('status', 'Teams updated for Group A.');
+            ->assertSessionHas('status', 'Pasukan bagi Kumpulan A berjaya dikemas kini.');
 
         $this->assertDatabaseHas('pasukan', [
             'id' => $alpha->id,
@@ -346,7 +346,7 @@ class LeagueTableTest extends TestCase
 
         return Pasukan::create([
             'nama_pasukan' => $name,
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $manager->id,
             'id_kumpulan' => $group?->id,
         ]);

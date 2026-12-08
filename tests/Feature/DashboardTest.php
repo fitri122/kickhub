@@ -19,15 +19,15 @@ class DashboardTest extends TestCase
     {
         $team = Pasukan::create([
             'nama_pasukan' => 'KickHub United',
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => User::factory()->create()->id,
         ]);
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('Every team. One tournament.')
-            ->assertSee('Bola sepak lagi mudah difahami.')
-            ->assertSee('Mula chat AI')
+            ->assertSee(__('Every team. One tournament.'))
+            ->assertSee(__('Bola sepak lagi mudah difahami.'))
+            ->assertSee(__('Mula chat AI'))
             ->assertSee(route('ai-chat'))
             ->assertSee('KickHub United')
             ->assertSee('Melaka')
@@ -50,7 +50,7 @@ class DashboardTest extends TestCase
         foreach ($teamNames as $teamName) {
             Pasukan::create([
                 'nama_pasukan' => $teamName,
-                'nama_kolej' => $teamName,
+                'negeri' => $teamName,
                 'id_pengurus' => User::factory()->create(['role' => User::ROLE_TEAM_MANAGER])->id,
             ]);
         }
@@ -85,8 +85,8 @@ class DashboardTest extends TestCase
         $this->assertSame(1, substr_count($response->getContent(), asset('images/kvdsazi.jpg')));
         $response->assertDontSee(asset('images/team-placeholder.svg'));
 
-        $this->assertSame(3, Pasukan::query()->where('nama_kolej', 'Melaka')->count());
-        $this->assertSame(5, Pasukan::query()->where('nama_kolej', 'Negeri Sembilan')->count());
+        $this->assertSame(3, Pasukan::query()->where('negeri', 'Melaka')->count());
+        $this->assertSame(5, Pasukan::query()->where('negeri', 'Negeri Sembilan')->count());
     }
 
     public function test_team_seeder_assigns_eight_teams_to_two_groups_idempotently(): void
@@ -125,12 +125,12 @@ class DashboardTest extends TestCase
         );
         $this->assertDatabaseHas('pasukan', [
             'nama_pasukan' => 'KV Datuk Seri Abu Zahar Isnin',
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'logo' => 'images/kvdsazi.jpg',
         ]);
         $this->assertDatabaseHas('pasukan', [
             'nama_pasukan' => 'KV Kuala Klawang',
-            'nama_kolej' => 'Negeri Sembilan',
+            'negeri' => 'Negeri Sembilan',
             'logo' => null,
         ]);
     }
@@ -139,13 +139,13 @@ class DashboardTest extends TestCase
     {
         $team = Pasukan::create([
             'nama_pasukan' => 'KickHub United',
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => User::factory()->create()->id,
         ]);
         $player = $this->createPlayer($team, 'Team Player');
         $otherTeam = Pasukan::create([
             'nama_pasukan' => 'Other Team',
-            'nama_kolej' => 'Negeri Sembilan',
+            'negeri' => 'Negeri Sembilan',
             'id_pengurus' => User::factory()->create()->id,
         ]);
         $this->createPlayer($otherTeam, 'Player From Another Team');
@@ -170,7 +170,7 @@ class DashboardTest extends TestCase
             ->assertSee('Team Player')
             ->assertSee((string) $player->no_jersi)
             ->assertSee((string) $player->umur)
-            ->assertSee('Active')
+            ->assertSee(__('Active'))
             ->assertDontSee('Player From Another Team')
             ->assertSee('players-tab', false)
             ->assertSee('coaches-tab', false)
@@ -179,15 +179,15 @@ class DashboardTest extends TestCase
             ->assertSee('Daniel Zulkifli')
             ->assertSee('Rizal Hakim')
             ->assertSee('Azmi Khalid')
-            ->assertSee('5 coaches')
+            ->assertSee(trans_choice(':count coach|:count coaches', 5, ['count' => 5]))
             ->assertDontSee('Inactive')
             ->assertSee('data-coach-name="Ahmad Firdaus"', false)
             ->assertSee('data-coach-age="45"', false)
             ->assertSee('data-player-name="Team Player"', false)
             ->assertSee('data-player-age="20"', false)
             ->assertSee('data-player-role="Pemain Biasa"', false)
-            ->assertSee('Position')
-            ->assertSee('Achievements')
+            ->assertSee(__('Position'))
+            ->assertSee(__('Achievements'))
             ->assertDontSee('images/Formal.png')
             ->assertDontSee(asset('images/team-placeholder.svg'));
     }
@@ -196,7 +196,7 @@ class DashboardTest extends TestCase
     {
         $team = Pasukan::create([
             'nama_pasukan' => 'KickHub United',
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => User::factory()->create()->id,
         ]);
         $player = $this->createPlayer($team, 'Blacklisted Player');
@@ -208,14 +208,14 @@ class DashboardTest extends TestCase
         $this->get(route('teams.show', $team))
             ->assertOk()
             ->assertSee('Blacklisted Player')
-            ->assertSee('Blocked');
+            ->assertSee(__('Blocked'));
     }
 
     public function test_team_players_are_paginated(): void
     {
         $team = Pasukan::create([
             'nama_pasukan' => 'KickHub United',
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => User::factory()->create()->id,
         ]);
 
@@ -228,7 +228,7 @@ class DashboardTest extends TestCase
             ->assertSee('Player 01')
             ->assertSee('Player 15')
             ->assertDontSee('Player 16')
-            ->assertSee('Next');
+            ->assertSee(__('pagination.next'));
 
         $this->get(route('teams.show', ['pasukan' => $team, 'page' => 2]))
             ->assertOk()
@@ -241,7 +241,7 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         Pasukan::create([
             'nama_pasukan' => 'KickHub United',
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $user->id,
             'logo' => 'team-logos/kickhub-united.png',
         ]);
@@ -256,7 +256,7 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         Pasukan::create([
             'nama_pasukan' => 'KickHub United',
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $user->id,
         ]);
 

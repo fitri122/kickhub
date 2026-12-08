@@ -23,7 +23,7 @@
         <section class="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1236] via-[#172b67] to-[#3157a4] px-6 py-8 text-white shadow-xl sm:px-9 sm:py-10">
             <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-amber-300">{{ $isTeamManager ? __('KICKHUB · TEAM ROSTER') : ($managementType === 'coaches' ? __('KICKHUB · COACH MANAGEMENT') : __('KICKHUB · PLAYER MANAGEMENT')) }}</p>
             <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{{ $team->nama_pasukan }}</h1>
-            <p class="mt-2 text-blue-100">{{ $team->nama_kolej }} · {{ $isTeamManager ? __('Manage players and coaches for this team.') : ($managementType === 'coaches' ? __('Manage coaching staff for this team.') : __('Manage players for this team.')) }}</p>
+            <p class="mt-2 text-blue-100">{{ $team->negeri }} · {{ $isTeamManager ? __('Manage players and coaches for this team.') : ($managementType === 'coaches' ? __('Manage coaching staff for this team.') : __('Manage players for this team.')) }}</p>
         </section>
 
         @if ($isTeamManager)
@@ -43,13 +43,14 @@
 
         @if ($managementType !== 'coaches')
         <section aria-labelledby="players-tools-heading">
+            @unless ($isTeamManager)
             <div class="mb-5">
                 <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-blue-800">{{ __('Player roster') }}</p>
                 <h2 id="players-tools-heading" class="mt-1 text-xl font-black text-[#111b48]">{{ __('Add players') }}</h2>
             </div>
 
             <div class="grid gap-5 xl:grid-cols-2">
-                <form method="POST" action="{{ $isTeamManager ? route('team-manager.players.store') : route('technical-official.rosters.players.store', $team) }}" enctype="multipart/form-data" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <form method="POST" action="{{ route('technical-official.rosters.players.store', $team) }}" enctype="multipart/form-data" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                     @csrf
                     <h3 class="font-extrabold text-[#111b48]">{{ __('Add one player') }}</h3>
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -98,7 +99,6 @@
                     <button type="submit" class="rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">{{ __('Add player') }}</button>
                 </form>
 
-                @unless ($isTeamManager)
                 <form method="POST" action="{{ route('technical-official.rosters.players.import', $team) }}" enctype="multipart/form-data" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                     @csrf
                     <h3 class="font-extrabold text-[#111b48]">{{ __('Import players from CSV or Excel') }}</h3>
@@ -113,16 +113,23 @@
                     <p class="text-xs text-gray-500">{{ __('Maximum 500 players per import. Duplicate or invalid rows reject the entire file.') }}</p>
                     <button type="submit" class="rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">{{ __('Import players') }}</button>
                 </form>
-                @endunless
             </div>
+            @endunless
 
             <div class="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
                     <h3 class="font-extrabold text-[#111b48]">{{ __('Players') }}</h3>
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-sm text-gray-500">{{ trans_choice(':count player|:count players', $players->total(), ['count' => $players->total()]) }}</span>
-                        @if ($isTeamManager)
-                            <a href="{{ route('team-manager.players.export') }}" class="rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-900 transition hover:bg-blue-50">{{ __('Export player registration form') }}</a>
+                        @if ($isTeamManager && $players->total() > 0)
+                            <details class="self-start">
+                                <summary class="list-none cursor-pointer rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-900 transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2">{{ __('Export Borang') }}</summary>
+                                <div class="mt-2 flex flex-col gap-1 rounded-xl border border-gray-200 bg-white p-2 text-sm shadow-lg">
+                                    <a href="{{ route('team-manager.players.export', ['form' => 'registration']) }}" class="rounded-lg px-3 py-2 font-semibold text-blue-900 hover:bg-blue-50">1. V01-Borang Pendaftaran Individu</a>
+                                    <a href="{{ route('team-manager.players.export', ['form' => 'health']) }}" class="rounded-lg px-3 py-2 font-semibold text-blue-900 hover:bg-blue-50">2. Borang Perakuan Kesihatan</a>
+                                    <a href="{{ route('team-manager.players.export', ['form' => 'recording']) }}" class="rounded-lg px-3 py-2 font-semibold text-blue-900 hover:bg-blue-50">3. Borang Akuan Rakaman</a>
+                                </div>
+                            </details>
                         @endif
                         <form method="POST" action="{{ $isTeamManager ? route('team-manager.players.destroy-all') : route('technical-official.rosters.players.destroy-all', $team) }}" onsubmit="return confirm('{{ __('Delete all players for this team? This cannot be undone.') }}')">
                             @csrf
@@ -140,7 +147,7 @@
                                 @endif
                                 <div class="min-w-0">
                                     <h4 class="break-words font-bold text-gray-900">{{ $player->nama }}</h4>
-                                    <p class="mt-1 text-sm text-gray-500">#{{ $player->no_jersi }} · {{ $player->position }} · {{ $player->role_pemain }} · {{ trans_choice(':count achievement|:count achievements', $player->pencapaian->count(), ['count' => $player->pencapaian->count()]) }}</p>
+                                    <p class="mt-1 text-sm text-gray-500">#{{ $player->no_jersi }} · {{ __($player->position) }} · {{ __($player->role_pemain) }} · {{ trans_choice(':count achievement|:count achievements', $player->pencapaian->count(), ['count' => $player->pencapaian->count()]) }}</p>
                                 </div>
                             </div>
                             <div class="flex flex-wrap gap-2">
@@ -165,13 +172,14 @@
 
         @if ($managementType !== 'players')
         <section aria-labelledby="coaches-tools-heading">
+            @unless ($isTeamManager)
             <div class="mb-5">
                 <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-amber-800">{{ __('Coaching staff') }}</p>
                 <h2 id="coaches-tools-heading" class="mt-1 text-xl font-black text-[#111b48]">{{ __('Add coaches') }}</h2>
             </div>
 
             <div class="grid gap-5 xl:grid-cols-2">
-                <form method="POST" action="{{ $isTeamManager ? route('team-manager.coaches.store') : route('technical-official.rosters.coaches.store', $team) }}" enctype="multipart/form-data" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+                <form method="POST" action="{{ route('technical-official.rosters.coaches.store', $team) }}" enctype="multipart/form-data" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                     @csrf
                     <h3 class="font-extrabold text-[#111b48]">{{ __('Add one coach') }}</h3>
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -200,7 +208,6 @@
                     <button type="submit" class="rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:ring-offset-2">{{ __('Add coach') }}</button>
                 </form>
 
-                @unless ($isTeamManager)
                 <form method="POST" action="{{ route('technical-official.rosters.coaches.import', $team) }}" enctype="multipart/form-data" class="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
                     @csrf
                     <h3 class="font-extrabold text-[#111b48]">{{ __('Import coaches from CSV or Excel') }}</h3>
@@ -215,17 +222,14 @@
                     <p class="text-xs text-gray-500">{{ __('Maximum 500 coaches per import. Duplicate or invalid rows reject the entire file.') }}</p>
                     <button type="submit" class="rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-amber-800 focus:outline-none focus:ring-2 focus:ring-amber-700 focus:ring-offset-2">{{ __('Import coaches') }}</button>
                 </form>
-                @endunless
             </div>
+            @endunless
 
             <div class="mt-6 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
                     <h3 class="font-extrabold text-[#111b48]">{{ __('Coaches') }}</h3>
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="text-sm text-gray-500">{{ trans_choice(':count coach|:count coaches', $coaches->total(), ['count' => $coaches->total()]) }}</span>
-                        @if ($isTeamManager)
-                            <a href="{{ route('team-manager.coaches.export') }}" class="rounded-lg border border-amber-200 px-3 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-50">{{ __('Export coach registration form') }}</a>
-                        @endif
                         <form method="POST" action="{{ $isTeamManager ? route('team-manager.coaches.destroy-all') : route('technical-official.rosters.coaches.destroy-all', $team) }}" onsubmit="return confirm('{{ __('Delete all coaches for this team? This cannot be undone.') }}')">
                             @csrf
                             @method('DELETE')

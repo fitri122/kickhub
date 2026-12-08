@@ -69,7 +69,7 @@ class TeamSeeder extends Seeder
                 Pasukan::updateOrCreate(
                     ['nama_pasukan' => $teamName],
                     [
-                        'nama_kolej' => $state,
+                        'negeri' => $state,
                         'id_pengurus' => $managers[$managerEmails[$managerIndex++]]->id,
                         'id_kumpulan' => $groups[$groupName]->id,
                         'logo' => $teamLogos[$teamName] ?? null,

@@ -60,3 +60,7 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 ## Team manager accounts
 
 The local demo seeder provisions eight team-manager accounts. Generated passwords are printed only when accounts are first created; store that output securely before closing the terminal. When the ownership migration finds the legacy `user@gmail.com` account already acting as a team manager, it rotates that account's password and prints the new one. If a password is lost, use the application's password-reset flow after configuring mail delivery; rerunning the seeder will not display an existing password.
+
+## Player registration PDF export
+
+Team-manager player exports use LibreOffice to convert the original SuKoV Word forms before combining them into one PDF. Install LibreOffice on the application host; set `LIBREOFFICE_BINARY` if its executable is not at the default path for that operating system.

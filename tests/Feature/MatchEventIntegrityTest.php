@@ -60,7 +60,7 @@ class MatchEventIntegrityTest extends TestCase
 
         return Pasukan::create([
             'nama_pasukan' => $name,
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $manager->id,
         ]);
     }

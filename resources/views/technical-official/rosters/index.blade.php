@@ -22,7 +22,7 @@
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <h3 class="font-extrabold text-[#111b48]">{{ $team->nama_pasukan }}</h3>
-                                <p class="mt-1 text-sm text-gray-500">{{ $team->nama_kolej }}</p>
+                                <p class="mt-1 text-sm text-gray-500">{{ $team->negeri }}</p>
                             </div>
                             <span class="text-lg text-blue-800 transition group-hover:translate-x-1" aria-hidden="true">&rarr;</span>
                         </div>

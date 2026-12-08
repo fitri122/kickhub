@@ -2,17 +2,23 @@
 
 namespace Tests\Feature;
 
-use App\Models\Jurulatih;
 use App\Models\Pasukan;
 use App\Models\Pemain;
 use App\Models\PencapaianPemain;
 use App\Models\User;
+use Illuminate\Contracts\Process\ProcessResult as ProcessResultContract;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpWord\TemplateProcessor;
+use setasign\Fpdi\Fpdi;
 use Tests\TestCase;
+use ZipArchive;
 
 class TeamManagerRosterControllerTest extends TestCase
 {
@@ -26,7 +32,7 @@ class TeamManagerRosterControllerTest extends TestCase
         $this->actingAs($manager)
             ->get(route('team-manager.dashboard'))
             ->assertOk()
-            ->assertSee('Team View')
+            ->assertSee(__('Team View'))
             ->assertSee('href="'.route('team-manager.team-view').'"', false)
             ->assertDontSee('Tournament Statistics');
     }
@@ -53,6 +59,13 @@ class TeamManagerRosterControllerTest extends TestCase
         $this->get(route('team-manager.players.index'))
             ->assertOk()
             ->assertSee('Alpha Player')
+            ->assertSee(__('Export Borang'))
+            ->assertSee('1. V01-Borang Pendaftaran Individu')
+            ->assertSee('2. Borang Perakuan Kesihatan')
+            ->assertSee('3. Borang Akuan Rakaman')
+            ->assertSee('href="'.route('team-manager.players.export', ['form' => 'registration']).'"', false)
+            ->assertSee('href="'.route('team-manager.players.export', ['form' => 'health']).'"', false)
+            ->assertSee('href="'.route('team-manager.players.export', ['form' => 'recording']).'"', false)
             ->assertDontSee('Alpha Coach')
             ->assertDontSee('Bravo Player')
             ->assertDontSee('Bravo FC');
@@ -60,6 +73,7 @@ class TeamManagerRosterControllerTest extends TestCase
         $this->get(route('team-manager.coaches.index'))
             ->assertOk()
             ->assertSee('Alpha Coach')
+            ->assertDontSee('Export coach registration form')
             ->assertDontSee('Alpha Player')
             ->assertDontSee('Bravo Coach')
             ->assertDontSee('Bravo FC');
@@ -83,32 +97,22 @@ class TeamManagerRosterControllerTest extends TestCase
         ]);
     }
 
-    public function test_manager_can_create_and_update_a_player_with_a_profile_picture(): void
+    public function test_manager_can_update_a_player_with_a_profile_picture(): void
     {
         Storage::fake('public');
         $manager = $this->createManager('manager@example.test');
         $team = $this->createTeam($manager, 'Alpha FC');
+        $player = $this->createPlayer($team, 'Existing Player');
+        $oldPicture = $this->pngUpload('player.png')->storePublicly('rosters/players', 'public');
+        $player->update(['gambar' => 'storage/'.$oldPicture]);
 
-        $this->actingAs($manager)
-            ->post(route('team-manager.players.store'), [
-                'player_name' => 'New Player',
-                'player_national_id' => '123456789012',
-                'player_jersey_number' => 12,
-                'player_age' => 21,
-                'player_role' => 'Captain',
-                'player_position' => 'Midfielder',
-                'player_image' => $this->pngUpload('player.png'),
-            ])
-            ->assertRedirect(route('team-manager.players.index'));
-
-        $player = Pemain::query()->where('no_ic', '123456789012')->firstOrFail();
-        $oldPicture = Str::after($player->gambar, 'storage/');
         Storage::disk('public')->assertExists($oldPicture);
 
-        $this->get(route('team-manager.players.edit', $player))
+        $this->actingAs($manager)
+            ->get(route('team-manager.players.edit', $player))
             ->assertOk()
             ->assertSee('name="role"', false)
-            ->assertSee('Vice Captain')
+            ->assertSee(__('Vice Captain'))
             ->assertDontSee('Demo Player');
 
         $this->put(route('team-manager.players.update', $player), [
@@ -124,7 +128,7 @@ class TeamManagerRosterControllerTest extends TestCase
             ],
         ])
             ->assertRedirect(route('team-manager.players.edit', $player))
-            ->assertSessionHas('status', 'Player details updated successfully.');
+            ->assertSessionHas('status', __('Player details updated successfully.'));
 
         $player->refresh();
         $newPicture = Str::after($player->gambar, 'storage/');
@@ -143,52 +147,54 @@ class TeamManagerRosterControllerTest extends TestCase
         ]);
     }
 
-    public function test_manager_cannot_register_a_player_with_a_role_outside_the_three_choices(): void
+    public function test_manager_cannot_add_players_or_coaches(): void
     {
-        $manager = $this->createManager('invalid-role@example.test');
+        $manager = $this->createManager('no-add-manager@example.test');
         $this->createTeam($manager, 'Alpha FC');
 
         $this->actingAs($manager)
-            ->from(route('team-manager.team-view'))
-            ->post(route('team-manager.players.store'), [
-                'player_name' => 'Invalid Role Player',
-                'player_national_id' => '987654321012',
-                'player_jersey_number' => 7,
-                'player_role' => 'Demo Player',
-                'player_position' => 'Forward',
-            ])
-            ->assertSessionHasErrors('player_role');
+            ->get(route('team-manager.players.index'))
+            ->assertOk()
+            ->assertDontSee('Add players')
+            ->assertDontSee('Add one player');
+
+        $this->get(route('team-manager.coaches.index'))
+            ->assertOk()
+            ->assertDontSee('Add coaches')
+            ->assertDontSee('Add one coach');
+
+        $this->post('/team-manager/team-view/players')
+            ->assertMethodNotAllowed();
+        $this->post('/team-manager/team-view/coaches')
+            ->assertMethodNotAllowed();
 
         $this->assertDatabaseCount('pemain', 0);
+        $this->assertDatabaseCount('jurulatih', 0);
     }
 
-    public function test_manager_can_create_update_and_delete_a_coach_with_achievements_and_picture(): void
+    public function test_manager_can_update_and_delete_a_coach_with_achievements_and_picture(): void
     {
         Storage::fake('public');
         $manager = $this->createManager('coach-manager@example.test');
         $team = $this->createTeam($manager, 'Alpha FC');
-
-        $this->actingAs($manager)
-            ->post(route('team-manager.coaches.store'), [
-                'coach_name' => 'New Coach',
-                'coach_age' => 42,
-                'coach_achievements' => 'Regional champion',
-                'coach_image' => $this->pngUpload('coach.png'),
-            ])
-            ->assertRedirect(route('team-manager.coaches.index'));
-
-        $coach = Jurulatih::query()->where('id_pasukan', $team->id)->firstOrFail();
-        $oldPicture = Str::after($coach->gambar, 'storage/');
+        $coach = $team->jurulatih()->create([
+            'nama' => 'Existing Coach',
+            'umur' => 42,
+            'pencapaian' => 'Regional champion',
+        ]);
+        $oldPicture = $this->pngUpload('coach.png')->storePublicly('rosters/coaches', 'public');
+        $coach->update(['gambar' => 'storage/'.$oldPicture]);
         Storage::disk('public')->assertExists($oldPicture);
 
-        $this->put(route('team-manager.coaches.update', $coach), [
-            'coach_name' => 'Updated Coach',
-            'coach_age' => 44,
-            'coach_achievements' => 'National finalist',
-            'coach_image' => $this->pngUpload('updated-coach.png'),
-        ])
+        $this->actingAs($manager)
+            ->put(route('team-manager.coaches.update', $coach), [
+                'coach_name' => 'Updated Coach',
+                'coach_age' => 44,
+                'coach_achievements' => 'National finalist',
+                'coach_image' => $this->pngUpload('updated-coach.png'),
+            ])
             ->assertRedirect(route('team-manager.coaches.index'))
-            ->assertSessionHas('status', 'Coach details updated successfully.');
+            ->assertSessionHas('status', __('Coach details updated successfully.'));
 
         $coach->refresh();
         $newPicture = Str::after($coach->gambar, 'storage/');
@@ -199,7 +205,7 @@ class TeamManagerRosterControllerTest extends TestCase
 
         $this->delete(route('team-manager.coaches.destroy', $coach))
             ->assertRedirect(route('team-manager.coaches.index'))
-            ->assertSessionHas('status', 'Coach deleted successfully.');
+            ->assertSessionHas('status', __('Coach deleted successfully.'));
 
         $this->assertModelMissing($coach);
         Storage::disk('public')->assertMissing($newPicture);
@@ -224,13 +230,13 @@ class TeamManagerRosterControllerTest extends TestCase
         $this->actingAs($manager)
             ->get(route('team-manager.players.index'))
             ->assertOk()
-            ->assertSee('Delete All Players')
+            ->assertSee(__('Delete All Players'))
             ->assertDontSee('Delete All Coaches')
             ->assertSee('confirm(', false);
 
         $this->get(route('team-manager.coaches.index'))
             ->assertOk()
-            ->assertSee('Delete All Coaches')
+            ->assertSee(__('Delete All Coaches'))
             ->assertDontSee('Delete All Players');
 
         $this->delete(route('team-manager.players.destroy', $player))
@@ -241,54 +247,145 @@ class TeamManagerRosterControllerTest extends TestCase
         $remainingPlayer = $this->createPlayer($team, 'Remaining Player');
         $this->delete(route('team-manager.players.destroy-all'))
             ->assertRedirect(route('team-manager.players.index'))
-            ->assertSessionHas('status', 'All players deleted successfully.');
+            ->assertSessionHas('status', __('All players deleted successfully.'));
         $this->assertModelMissing($remainingPlayer);
 
         $this->delete(route('team-manager.coaches.destroy-all'))
             ->assertRedirect(route('team-manager.coaches.index'))
-            ->assertSessionHas('status', 'All coaches deleted successfully.');
+            ->assertSessionHas('status', __('All coaches deleted successfully.'));
         $this->assertModelMissing($coach);
         $this->assertSame(0, $team->pemain()->count());
         $this->assertSame(0, $team->jurulatih()->count());
     }
 
-    public function test_manager_registration_exports_include_team_data_and_are_logged(): void
+    public function test_manager_can_export_each_registration_form_and_log_downloads(): void
     {
         $manager = $this->createManager('export-manager@example.test');
         $team = $this->createTeam($manager, 'Alpha FC');
         $player = $this->createPlayer($team, 'Export Player');
-        PencapaianPemain::create([
-            'id_pemain' => $player->id,
-            'nama_pencapaian' => 'Cup winner',
-            'tahun' => 2025,
-            'peringkat' => 'National',
-        ]);
-        $team->jurulatih()->create([
-            'nama' => 'Export Coach',
-            'umur' => 45,
-            'pencapaian' => 'Regional champion',
-        ]);
+        $processAttempts = 0;
+
+        Process::fake(function (PendingProcess $process) use ($player, $team, &$processAttempts): ProcessResultContract {
+            $processAttempts++;
+
+            if ($processAttempts === 1) {
+                return Process::result('', 'Error: source file could not be loaded', 1);
+            }
+
+            $command = $process->command;
+            $docxPath = $command[7];
+            $outputDirectory = $command[6];
+            $docx = new ZipArchive;
+            $this->assertTrue($docx->open($docxPath));
+            $xml = $docx->getFromName('word/document.xml');
+            $docx->close();
+            $this->assertIsString($xml);
+
+            if (str_contains($docxPath, 'V01-')) {
+                $this->assertStringContainsString($player->nama, $xml);
+                $this->assertStringContainsString($player->no_ic, $xml);
+                $this->assertStringNotContainsString('${nama}', $xml);
+                $this->assertStringNotContainsString('${no_ic}', $xml);
+                $this->assertStringNotContainsString('${gambar}', $xml);
+            } elseif (str_contains($docxPath, 'BORANG PERAKUAN KESIHATAN')) {
+                $this->assertStringContainsString($player->nama, $xml);
+                $this->assertStringContainsString($player->no_ic, $xml);
+                $this->assertStringContainsString((string) $player->umur, $xml);
+                $this->assertStringContainsString($team->nama_pasukan, $xml);
+                $this->assertStringNotContainsString('${nama_pasukan}', $xml);
+            } else {
+                $this->assertSame([], (new TemplateProcessor($docxPath))->getVariables());
+            }
+
+            $pdf = new Fpdi;
+            $pdf->AddPage();
+            $pdf->SetFont('Arial', '', 12);
+            $pdf->Cell(0, 10, basename($docxPath));
+            $pdf->Output(
+                'F',
+                $outputDirectory.DIRECTORY_SEPARATOR.pathinfo($docxPath, PATHINFO_FILENAME).'.pdf',
+            );
+
+            return Process::result();
+        });
+
+        $forms = [
+            'registration' => 'V01- BORANG PENDAFTARAN INDIVIDU SUKOV ZON MELAKA DAN NEGERI SEMBILAN.pdf',
+            'health' => 'BORANG PERAKUAN KESIHATAN SUKOV.pdf',
+            'recording' => 'BORANG AKUAN RAKAMAN UNTUK SUKOV.pdf',
+        ];
+        $downloadPaths = [];
+
+        $this->actingAs($manager);
+
+        foreach ($forms as $formType => $filename) {
+            $response = $this->get(route('team-manager.players.export', ['form' => $formType]))
+                ->assertOk()
+                ->assertDownload($filename)
+                ->assertHeader('content-type', 'application/pdf');
+            $downloadPaths[] = $response->baseResponse->getFile()->getPathname();
+
+            $this->assertDatabaseHas('eksport_excel', [
+                'id_pasukan' => $team->id,
+                'id_pengurus' => $manager->id,
+                'nama_fail_excel' => $filename,
+            ]);
+        }
+
+        $this->get(route('team-manager.players.export', ['form' => 'invalid']))
+            ->assertSessionHasErrors('form');
+
+        Process::assertRanTimes(
+            fn (PendingProcess $process): bool => is_array($process->command)
+                && in_array('--convert-to', $process->command, true),
+            4,
+        );
+
+        foreach ($downloadPaths as $path) {
+            File::delete($path);
+        }
+
+        $this->assertDatabaseCount('eksport_excel', 3);
+    }
+
+    public function test_manager_cannot_export_registration_pdf_without_players(): void
+    {
+        $manager = $this->createManager('empty-export-manager@example.test');
+        $this->createTeam($manager, 'Empty FC');
 
         $this->actingAs($manager)
-            ->get(route('team-manager.players.export'))
-            ->assertDownload('players-registration-'.$team->id.'.csv')
-            ->assertStreamedContent(
-                "\xEF\xBB\xBFName,\"National ID\",\"Jersey Number\",Age,Role,Position,Achievements,\"Profile Picture\"\n".
-                "\"Export Player\",{$player->no_ic},{$player->no_jersi},{$player->umur},Player,Forward,\"Cup winner - 2025 - National\",\n",
-            );
+            ->get(route('team-manager.players.index'))
+            ->assertOk()
+            ->assertDontSee('Export Borang');
 
-        $this->get(route('team-manager.coaches.export'))
-            ->assertDownload('coaches-registration-'.$team->id.'.csv')
-            ->assertStreamedContent(
-                "\xEF\xBB\xBFName,Age,Achievements,\"Profile Picture\"\n\"Export Coach\",45,\"Regional champion\",\n",
-            );
+        $this->get(route('team-manager.players.export'))
+            ->assertNotFound();
 
-        $this->assertDatabaseCount('eksport_excel', 2);
-        $this->assertDatabaseHas('eksport_excel', [
-            'id_pasukan' => $team->id,
-            'id_pengurus' => $manager->id,
-            'nama_fail_excel' => 'players-registration-'.$team->id.'.csv',
-        ]);
+        $this->assertDatabaseCount('eksport_excel', 0);
+    }
+
+    public function test_manager_export_surfaces_libreoffice_error_after_retry(): void
+    {
+        $manager = $this->createManager('failed-export-manager@example.test');
+        $team = $this->createTeam($manager, 'Failed Export FC');
+        $this->createPlayer($team, 'Failed Export Player');
+
+        Process::fake(fn (PendingProcess $process): ProcessResultContract => Process::result(
+            '',
+            'Error: source file could not be loaded',
+            1,
+        ));
+
+        $this->actingAs($manager)
+            ->get(route('team-manager.players.export', ['form' => 'registration']))
+            ->assertServerError();
+
+        Process::assertRanTimes(
+            fn (PendingProcess $process): bool => is_array($process->command)
+                && in_array('--convert-to', $process->command, true),
+            2,
+        );
+        $this->assertDatabaseCount('eksport_excel', 0);
     }
 
     public function test_manager_role_is_required_and_managers_cannot_own_two_teams(): void
@@ -299,6 +396,8 @@ class TeamManagerRosterControllerTest extends TestCase
 
         $this->get(route('team-manager.team-view'))
             ->assertRedirect(route('login'));
+        $this->get(route('team-manager.players.export'))
+            ->assertRedirect(route('login'));
         $this->get(route('team-manager.players.index'))
             ->assertRedirect(route('login'));
         $this->get(route('team-manager.coaches.index'))
@@ -306,6 +405,8 @@ class TeamManagerRosterControllerTest extends TestCase
 
         $this->actingAs($official)
             ->get(route('team-manager.team-view'))
+            ->assertForbidden();
+        $this->get(route('team-manager.players.export'))
             ->assertForbidden();
         $this->get(route('team-manager.players.index'))
             ->assertForbidden();
@@ -322,6 +423,8 @@ class TeamManagerRosterControllerTest extends TestCase
             ->get(route('team-manager.team-view'))
             ->assertNotFound();
         $this->get(route('team-manager.players.index'))
+            ->assertNotFound();
+        $this->get(route('team-manager.players.export'))
             ->assertNotFound();
         $this->get(route('team-manager.coaches.index'))
             ->assertNotFound();
@@ -342,7 +445,7 @@ class TeamManagerRosterControllerTest extends TestCase
     {
         return Pasukan::create([
             'nama_pasukan' => $name,
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $manager->id,
         ]);
     }

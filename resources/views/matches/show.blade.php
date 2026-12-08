@@ -54,7 +54,7 @@
             <dl class="grid gap-px border-t border-blue-100 bg-blue-100 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="bg-white px-5 py-4 sm:px-6">
                     <dt class="text-xs font-bold uppercase tracking-wider text-gray-500">{{ __('Match date') }}</dt>
-                    <dd class="mt-1 text-sm font-semibold text-gray-900">{{ $match->tarikh->format('D, d M Y') }}</dd>
+                    <dd class="mt-1 text-sm font-semibold text-gray-900">{{ $match->tarikh->locale(app()->getLocale())->translatedFormat('D, d M Y') }}</dd>
                 </div>
                 <div class="bg-white px-5 py-4 sm:px-6">
                     <dt class="text-xs font-bold uppercase tracking-wider text-gray-500">{{ __('Kick-off') }}</dt>

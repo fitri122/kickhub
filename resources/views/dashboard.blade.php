@@ -25,7 +25,7 @@
                     </a>
                 </div>
 
-                <div class="relative min-h-64 bg-[#0b1236] sm:min-h-80 lg:min-h-[25rem]">
+                <div class="relative min-h-64 bg-[#123C32] sm:min-h-80 lg:min-h-[25rem]">
                     <div class="absolute inset-0">
                         <img
                             x-show="activeSlide === 0"
@@ -85,7 +85,7 @@
             </div>
         </section>
 
-        <section class="relative isolate mt-8 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1236] via-[#172b67] to-[#3157a4] text-white shadow-xl" aria-labelledby="ai-promo-title">
+        <section class="theme-ai-panel relative isolate mt-8 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1236] via-[#172b67] to-[#3157a4] text-white shadow-xl" aria-labelledby="ai-promo-title">
             <div class="pointer-events-none absolute -right-16 -top-24 -z-10 h-80 w-80 rounded-full bg-cyan-300/20 blur-3xl" aria-hidden="true"></div>
             <div class="pointer-events-none absolute -bottom-28 left-1/4 -z-10 h-64 w-64 rounded-full bg-indigo-400/20 blur-3xl" aria-hidden="true"></div>
 
@@ -187,7 +187,7 @@
                             </div>
                             <div class="flex flex-1 flex-col p-5">
                                 <h3 class="min-h-14 break-words text-base font-bold leading-7 text-gray-900">{{ $team->nama_pasukan }}</h3>
-                                <p class="mt-1 text-sm text-gray-600">{{ $team->nama_kolej }}</p>
+                                <p class="mt-1 text-sm text-gray-600">{{ $team->negeri }}</p>
                                 <a
                                     href="{{ route('teams.show', $team) }}"
                                     class="mt-5 inline-flex w-fit items-center rounded-md bg-[#111b48] px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-900 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2"

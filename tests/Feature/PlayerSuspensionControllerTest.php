@@ -24,9 +24,9 @@ class PlayerSuspensionControllerTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.dashboard'))
             ->assertOk()
-            ->assertSee('Groups')
-            ->assertSee('Matches')
-            ->assertSee('Player Suspension')
+            ->assertSee(__('Manage Team Groups'))
+            ->assertSee(__('Matches'))
+            ->assertSee(__('Player Suspension'))
             ->assertSee('href="'.route('league-table').'"', false)
             ->assertSee('href="'.route('schedule').'"', false)
             ->assertSee('href="'.route('technical-official.player-suspensions.index').'"', false);
@@ -48,7 +48,7 @@ class PlayerSuspensionControllerTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.player-suspensions.index'))
             ->assertOk()
-            ->assertSee('Player Suspension')
+            ->assertSee(__('Player Suspension'))
             ->assertSee('KickHub United')
             ->assertSee('Opponent')
             ->assertSee(route('technical-official.player-suspensions.teams.show', $team))
@@ -61,10 +61,10 @@ class PlayerSuspensionControllerTest extends TestCase
             ->assertSee('backdrop-blur-md', false)
             ->assertSee('Blocked Player')
             ->assertSee('Active Player')
-            ->assertSee('Blocked')
-            ->assertSee('Active')
-            ->assertSee('aria-label="Activate Blocked Player"', false)
-            ->assertSee('aria-label="Block Active Player"', false)
+            ->assertSee(__('Blocked'))
+            ->assertSee(__('Active'))
+            ->assertSee('aria-label="'.__('Activate :player', ['player' => 'Blocked Player']).'"', false)
+            ->assertSee('aria-label="'.__('Block :player', ['player' => 'Active Player']).'"', false)
             ->assertDontSee($otherTeamPlayer->nama)
             ->assertDontSee('Activate Player')
             ->assertDontSee('Action');
@@ -96,7 +96,7 @@ class PlayerSuspensionControllerTest extends TestCase
             ->from(route('technical-official.player-suspensions.teams.show', $team))
             ->post(route('technical-official.player-suspensions.store', $player))
             ->assertRedirect(route('technical-official.player-suspensions.teams.show', $team))
-            ->assertSessionHas('status', 'Player blocked successfully.');
+            ->assertSessionHas('status', __('Player blocked successfully.'));
 
         $this->assertDatabaseHas('sekatan_pemain', [
             'id_pemain' => $player->id,
@@ -107,11 +107,11 @@ class PlayerSuspensionControllerTest extends TestCase
 
         $this->get(route('technical-official.player-suspensions.teams.show', $team))
             ->assertOk()
-            ->assertSee('aria-label="Activate Test Player"', false);
+            ->assertSee('aria-label="'.__('Activate :player', ['player' => 'Test Player']).'"', false);
         $this->get(route('teams.show', $team))
             ->assertOk()
             ->assertSee('Test Player')
-            ->assertSee('Blocked');
+            ->assertSee(__('Blocked'));
     }
 
     public function test_technical_official_can_activate_a_player_without_removing_disciplinary_suspensions(): void
@@ -132,7 +132,7 @@ class PlayerSuspensionControllerTest extends TestCase
             ->from(route('technical-official.player-suspensions.teams.show', $team))
             ->delete(route('technical-official.player-suspensions.destroy', $player))
             ->assertRedirect(route('technical-official.player-suspensions.teams.show', $team))
-            ->assertSessionHas('status', 'Player activated successfully.');
+            ->assertSessionHas('status', __('Player activated successfully.'));
 
         $this->assertDatabaseMissing('sekatan_pemain', [
             'id_pemain' => $player->id,
@@ -141,7 +141,7 @@ class PlayerSuspensionControllerTest extends TestCase
         $this->assertModelExists($disciplinarySuspension);
         $this->get(route('technical-official.player-suspensions.teams.show', $team))
             ->assertOk()
-            ->assertSee('aria-label="Block Test Player"', false);
+            ->assertSee('aria-label="'.__('Block :player', ['player' => 'Test Player']).'"', false);
         $this->get(route('teams.show', $team))
             ->assertOk()
             ->assertSee('Test Player')
@@ -166,21 +166,21 @@ class PlayerSuspensionControllerTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.player-suspensions.index', ['section' => 'coaches']))
             ->assertOk()
-            ->assertSee('Coaches')
-            ->assertSee('1 coach')
+            ->assertSee(__('Coaches'))
+            ->assertSee(trans_choice(':count coach|:count coaches', 1, ['count' => 1]))
             ->assertSee($coachListUrl);
 
         $this->get($coachListUrl)
             ->assertOk()
-            ->assertSee('Coach Status')
+            ->assertSee(__('Coach Status'))
             ->assertSee('Team Coach')
-            ->assertSee('Active')
+            ->assertSee(__('Active'))
             ->assertDontSee($player->nama)
             ->assertSee(route('technical-official.player-suspensions.coaches.toggle', $coach));
 
         $this->patch(route('technical-official.player-suspensions.coaches.toggle', $coach))
             ->assertRedirect($coachListUrl)
-            ->assertSessionHas('status', 'Coach blocked successfully.');
+            ->assertSessionHas('status', __('Coach blocked successfully.'));
 
         $this->assertDatabaseHas('jurulatih', [
             'id' => $coach->id,
@@ -189,11 +189,11 @@ class PlayerSuspensionControllerTest extends TestCase
         $this->get(route('teams.show', $team))
             ->assertOk()
             ->assertSee('Team Coach')
-            ->assertSee('Blocked');
+            ->assertSee(__('Blocked'));
 
         $this->patch(route('technical-official.player-suspensions.coaches.toggle', $coach))
             ->assertRedirect($coachListUrl)
-            ->assertSessionHas('status', 'Coach activated successfully.');
+            ->assertSessionHas('status', __('Coach activated successfully.'));
 
         $this->assertDatabaseHas('jurulatih', [
             'id' => $coach->id,
@@ -202,7 +202,7 @@ class PlayerSuspensionControllerTest extends TestCase
         $this->get(route('teams.show', $team))
             ->assertOk()
             ->assertSee('Team Coach')
-            ->assertSee('Active');
+            ->assertSee(__('Active'));
     }
 
     public function test_two_yellow_cards_across_matches_show_an_automatic_one_match_suspension_until_served(): void
@@ -249,14 +249,13 @@ class PlayerSuspensionControllerTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.player-suspensions.teams.show', $team))
             ->assertOk()
-            ->assertSee('One red card or two yellow cards automatically suspend a player for one match.')
-            ->assertSee('Use manual blocking only for assaults after a match.')
-            ->assertSee('Automatic suspension')
-            ->assertSee('aria-label="Block Test Player"', false);
+            ->assertSee(__('One red card or two yellow cards automatically suspend a player for one match. Use manual blocking only for assaults after a match.'))
+            ->assertSee(__('Automatic suspension'))
+            ->assertSee('aria-label="'.__('Block :player', ['player' => 'Test Player']).'"', false);
 
         $this->get(route('teams.show', $team))
             ->assertOk()
-            ->assertSee('Automatic suspension');
+            ->assertSee(__('Automatic suspension'));
 
         $servingMatch->update([
             'skor_pasukan_1' => 0,
@@ -273,7 +272,7 @@ class PlayerSuspensionControllerTest extends TestCase
 
         $this->get(route('teams.show', $team))
             ->assertOk()
-            ->assertSee('Active')
+            ->assertSee(__('Active'))
             ->assertDontSee('Automatic suspension');
     }
 
@@ -313,7 +312,7 @@ class PlayerSuspensionControllerTest extends TestCase
 
         return Pasukan::create([
             'nama_pasukan' => $name,
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $manager->id,
         ]);
     }

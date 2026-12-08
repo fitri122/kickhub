@@ -55,10 +55,10 @@ class StatisticsTest extends TestCase
 
         $response->assertSee(route('statistics.yellow-cards'))
             ->assertSee(route('statistics.red-cards'))
-            ->assertSee('Top Scorer')
-            ->assertSee('Clean Sheet')
-            ->assertSee('Total Goals')
-            ->assertSee('10 players scored')
+            ->assertSee(__('Top Scorer'))
+            ->assertSee(__('Clean Sheet'))
+            ->assertSee(__('Total Goals'))
+            ->assertSee('10 '.__('players scored'))
             ->assertSee($data['topScorer']->nama)
             ->assertSee($data['topScorer']->pasukan->nama_pasukan)
             ->assertSee(asset('images/top-scorer.png'))
@@ -106,9 +106,9 @@ class StatisticsTest extends TestCase
                 ['Top Scorer', 2],
                 ['Second Scorer', 1],
             ])
-            ->assertSee('YELLOW CARD')
-            ->assertSee('Back to Statistics')
-            ->assertSeeInOrder(['Top Scorer', 'KV Alpha', 'Yellow Card', '2', 'Second Scorer', 'KV Bravo', 'Yellow Card', '1']);
+            ->assertSee('KAD KUNING')
+            ->assertSee(__('Back to Statistics'))
+            ->assertSeeInOrder(['Top Scorer', 'KV Alpha', __('Yellow Card'), '2', 'Second Scorer', 'KV Bravo', __('Yellow Card'), '1']);
 
         $this->assertSame(1, substr_count($yellowResponse->getContent(), 'data-player-id="'.$data['topScorer']->id.'"'));
         $this->assertSame(1, substr_count($yellowResponse->getContent(), 'data-player-id="'.$data['secondScorer']->id.'"'));
@@ -122,9 +122,9 @@ class StatisticsTest extends TestCase
                 ['Second Scorer', 2],
                 ['Third Scorer', 1],
             ])
-            ->assertSee('RED CARD')
-            ->assertSee('Back to Statistics')
-            ->assertSeeInOrder(['Second Scorer', 'KV Bravo', 'Red Card', '2', 'Third Scorer', 'KV Charlie', 'Red Card', '1']);
+            ->assertSee('KAD MERAH')
+            ->assertSee(__('Back to Statistics'))
+            ->assertSeeInOrder(['Second Scorer', 'KV Bravo', __('Red Card'), '2', 'Third Scorer', 'KV Charlie', __('Red Card'), '1']);
 
         $this->assertSame(1, substr_count($redResponse->getContent(), 'data-player-id="'.$data['secondScorer']->id.'"'));
         $this->assertSame(1, substr_count($redResponse->getContent(), 'data-player-id="'.$data['thirdScorer']->id.'"'));
@@ -186,7 +186,7 @@ class StatisticsTest extends TestCase
 
         return Pasukan::create([
             'nama_pasukan' => $name,
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $manager->id,
             'logo' => $logo,
         ]);

@@ -52,7 +52,7 @@ class LeagueTableController extends Controller
                 'team_id' => $team->id,
                 'team_name' => $team->nama_pasukan,
                 'group_id' => $team->id_kumpulan,
-                'group_label' => $groupName === null ? '—' : 'Group '.$groupCode,
+                'group_label' => $groupName === null ? '—' : __('Group :group', ['group' => $groupCode]),
                 'group_code' => $groupCode,
                 'played' => 0,
                 'wins' => 0,

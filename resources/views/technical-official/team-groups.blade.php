@@ -38,7 +38,7 @@
                         @csrf
                         @method('PATCH')
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-blue-100 bg-gradient-to-r from-blue-50 to-white px-5 py-4">
-                            <h2 class="text-lg font-extrabold text-[#111b48]">{{ str_replace('Kumpulan ', 'Group ', $group->nama_kumpulan) }}</h2>
+                            <h2 class="text-lg font-extrabold text-[#111b48]">{{ __('Group :group', ['group' => str_replace('Kumpulan ', '', $group->nama_kumpulan)]) }}</h2>
                             <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-extrabold text-blue-900">
                                 <span x-text="teamIds.length">{{ count($assignedTeamIdsByGroup[$group->id] ?? []) }}</span> / 4 {{ __('selected') }}
                             </span>

@@ -61,12 +61,12 @@ class AuthenticationTest extends TestCase
     {
         $manager = User::factory()->create(['role' => User::ROLE_TEAM_MANAGER]);
         $this->actingAs($manager)->get('/')
-            ->assertSee('Team Manager')
+            ->assertSee(__('Team Manager'))
             ->assertDontSee('Technical Official');
 
         $official = User::factory()->create(['role' => User::ROLE_TECHNICAL_OFFICIAL]);
         $this->actingAs($official)->get('/')
-            ->assertSee('Technical Official')
+            ->assertSee(__('Technical Official'))
             ->assertDontSee('Team Manager');
 
         $regularUser = User::factory()->create();

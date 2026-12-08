@@ -23,7 +23,7 @@
             <div class="min-w-0 flex-1 text-center sm:text-left">
                 <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-amber-300">{{ __('SuKoV Team') }}</p>
                 <h1 class="mt-2 break-words text-2xl font-black leading-tight sm:text-3xl">{{ $team->nama_pasukan }}</h1>
-                <p class="mt-3 text-blue-100">{{ $team->nama_kolej }}</p>
+                <p class="mt-3 text-blue-100">{{ $team->negeri }}</p>
             </div>
         </section>
 
@@ -87,7 +87,7 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="flex flex-wrap items-start justify-between gap-2">
                                         <h3 class="break-words font-bold text-gray-900">{{ $player->nama }}</h3>
-                                        <span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">{{ $player->position ?: '—' }}</span>
+                                        <span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">{{ $player->position ? __($player->position) : '—' }}</span>
                                     </div>
                                     <p class="mt-1 text-sm text-gray-500">
                                         #{{ $player->no_jersi }} <span class="px-1 text-gray-300">•</span> {{ $player->umur ?? '—' }} {{ __('years old') }}
@@ -107,7 +107,7 @@
                                     type="button"
                                     data-player-name="{{ $player->nama }}"
                                     data-player-age="{{ $player->umur ?? '' }}"
-                                    data-player-role="{{ $player->role_pemain }}"
+                                    data-player-role="{{ __($player->role_pemain) }}"
                                     data-player-image="{{ $player->gambar ? asset($player->gambar) : '' }}"
                                     data-player-position="{{ $player->position }}"
                                     data-player-initials="{{ $initials }}"

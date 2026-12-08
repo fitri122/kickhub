@@ -107,7 +107,9 @@ class MatchScheduleController extends Controller
     {
         return $groupName === null
             ? __('Group not assigned')
-            : str_replace('Kumpulan ', 'Group ', $groupName);
+            : __('Group :group', [
+                'group' => trim(str_ireplace(['Kumpulan ', 'Group '], '', $groupName)),
+            ]);
     }
 
     private function formatKickoff(string $time): string

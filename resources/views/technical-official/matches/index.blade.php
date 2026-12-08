@@ -70,7 +70,7 @@
                                             {{ $match->pasukan1->nama_pasukan }} <span class="text-gray-400">vs</span> {{ $match->pasukan2->nama_pasukan }}
                                         </th>
                                         <td class="whitespace-nowrap px-5 py-4 text-gray-600">
-                                            {{ $match->tarikh->format('D, d M Y') }}<span class="mx-1 text-gray-300">·</span>{{ substr($match->masa, 0, 5) }}
+                                            {{ $match->tarikh->locale(app()->getLocale())->translatedFormat('D, d M Y') }}<span class="mx-1 text-gray-300">·</span>{{ substr($match->masa, 0, 5) }}
                                         </td>
                                         <td class="px-5 py-4 text-gray-600">{{ $match->tempat }}</td>
                                         <td class="px-5 py-4 font-bold text-[#111b48]">

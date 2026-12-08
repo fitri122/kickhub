@@ -7,6 +7,7 @@ use App\Models\Jurulatih;
 use App\Models\Pasukan;
 use App\Models\Pemain;
 use App\Models\User;
+use App\Services\PlayerRegistrationPdfExporter;
 use App\Services\RosterSpreadsheetImporter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,11 +17,15 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TechnicalOfficialRosterController extends Controller
 {
-    public function __construct(private RosterSpreadsheetImporter $importer) {}
+    public function __construct(
+        private RosterSpreadsheetImporter $importer,
+        private PlayerRegistrationPdfExporter $playerRegistrationPdfExporter,
+    ) {}
 
     public function index(): View
     {
@@ -311,19 +316,26 @@ class TechnicalOfficialRosterController extends Controller
         return $this->rosterRedirect($pasukan, __('All coaches deleted successfully.'), 'coaches');
     }
 
-    public function exportManagedPlayers(): StreamedResponse
+    public function exportManagedPlayers(Request $request): BinaryFileResponse
     {
-        return $this->downloadRoster($this->teamForManager(), 'players');
-    }
+        $team = $this->teamForManager();
+        abort_if($team->pemain()->doesntExist(), 404);
 
-    public function exportManagedCoaches(): StreamedResponse
-    {
-        return $this->downloadRoster($this->teamForManager(), 'coaches');
-    }
+        $validated = $request->validate([
+            'form' => ['required', Rule::in(['registration', 'health', 'recording'])],
+        ]);
+        $export = $this->playerRegistrationPdfExporter->generate($team, $validated['form']);
 
-    public function storeManagedPlayer(Request $request): RedirectResponse
-    {
-        return $this->storePlayer($request, $this->teamForManager());
+        EksportExcel::create([
+            'id_pasukan' => $team->id,
+            'id_pengurus' => auth()->id(),
+            'nama_fail_excel' => $export['filename'],
+            'tarikh_muat_turun' => now(),
+        ]);
+
+        return response()
+            ->download($export['path'], $export['filename'], ['Content-Type' => 'application/pdf'])
+            ->deleteFileAfterSend(true);
     }
 
     public function updateManagedPlayer(Request $request, Pemain $pemain): RedirectResponse
@@ -343,11 +355,6 @@ class TechnicalOfficialRosterController extends Controller
     public function destroyAllManagedPlayers(): RedirectResponse
     {
         return $this->destroyAllPlayers($this->teamForManager());
-    }
-
-    public function storeManagedCoach(Request $request): RedirectResponse
-    {
-        return $this->storeCoach($request, $this->teamForManager());
     }
 
     public function updateManagedCoach(Request $request, Jurulatih $jurulatih): RedirectResponse
@@ -374,14 +381,6 @@ class TechnicalOfficialRosterController extends Controller
         $team = $this->teamForManager();
 
         return $this->editPlayer($team, $pemain);
-    }
-
-    public function exportRoster(Pasukan $pasukan, string $kind): StreamedResponse
-    {
-        abort_unless(in_array($kind, ['players', 'coaches'], true), 404);
-        $this->ensureTeamAccess($pasukan);
-
-        return $this->downloadRoster($pasukan, $kind);
     }
 
     public function importPlayers(Request $request, Pasukan $pasukan): RedirectResponse
@@ -553,79 +552,6 @@ class TechnicalOfficialRosterController extends Controller
         }
 
         Storage::disk('public')->delete(Str::after($path, 'storage/'));
-    }
-
-    private function downloadRoster(Pasukan $pasukan, string $kind): StreamedResponse
-    {
-        $user = auth()->user();
-        abort_unless($user?->role === User::ROLE_TEAM_MANAGER, 403);
-        $filename = $kind.'-registration-'.$pasukan->id.'.csv';
-
-        EksportExcel::create([
-            'id_pasukan' => $pasukan->id,
-            'id_pengurus' => $user->id,
-            'nama_fail_excel' => $filename,
-            'tarikh_muat_turun' => now(),
-        ]);
-
-        $rows = $kind === 'players'
-            ? $pasukan->pemain()->with('pencapaian')->orderBy('nama')->get()
-            : $pasukan->jurulatih()->orderBy('nama')->get();
-
-        return response()->streamDownload(static function () use ($kind, $rows): void {
-            $output = fopen('php://output', 'wb');
-
-            if ($output === false) {
-                throw new \RuntimeException('Unable to open the roster export stream.');
-            }
-
-            fwrite($output, "\xEF\xBB\xBF");
-
-            if ($kind === 'players') {
-                fputcsv($output, ['Name', 'National ID', 'Jersey Number', 'Age', 'Role', 'Position', 'Achievements', 'Profile Picture'], ',', '"', '');
-
-                foreach ($rows as $player) {
-                    $achievements = $player->pencapaian
-                        ->map(fn ($achievement): string => implode(' - ', [
-                            $achievement->nama_pencapaian,
-                            $achievement->tahun,
-                            $achievement->peringkat,
-                        ]))
-                        ->implode('; ');
-
-                    fputcsv($output, array_map(self::safeCsvValue(...), [
-                        $player->nama,
-                        $player->no_ic,
-                        $player->no_jersi,
-                        $player->umur,
-                        $player->role_pemain,
-                        $player->position,
-                        $achievements,
-                        $player->gambar,
-                    ]), ',', '"', '');
-                }
-            } else {
-                fputcsv($output, ['Name', 'Age', 'Achievements', 'Profile Picture'], ',', '"', '');
-
-                foreach ($rows as $coach) {
-                    fputcsv($output, array_map(self::safeCsvValue(...), [
-                        $coach->nama,
-                        $coach->umur,
-                        $coach->pencapaian,
-                        $coach->gambar,
-                    ]), ',', '"', '');
-                }
-            }
-
-            fclose($output);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
-    private static function safeCsvValue(mixed $value): string
-    {
-        $value = (string) ($value ?? '');
-
-        return preg_match('/^[\t\r=+\-@]/', $value) === 1 ? "'".$value : $value;
     }
 
     private function downloadTemplate(string $filename, string $contents): StreamedResponse

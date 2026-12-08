@@ -65,7 +65,7 @@
                                     <th scope="col" class="px-3 py-4 text-center text-xs font-bold uppercase tracking-wider text-blue-100">#</th>
                                     <th scope="col" class="px-4 py-4 text-xs font-bold uppercase tracking-wider text-blue-100">{{ __('Team') }}</th>
                                     @if ($hasGroupColumn)
-                                        <th scope="col" class="whitespace-nowrap px-3 py-4 text-center text-xs font-bold uppercase tracking-wider text-blue-100">GP (Group)</th>
+                                        <th scope="col" class="whitespace-nowrap px-3 py-4 text-center text-xs font-bold uppercase tracking-wider text-blue-100">GP (Kumpulan)</th>
                                     @endif
                                     <th scope="col" class="px-2 py-4 text-center text-xs font-bold uppercase tracking-wider text-blue-100">P</th>
                                     <th scope="col" class="px-2 py-4 text-center text-xs font-bold uppercase tracking-wider text-blue-100">W</th>

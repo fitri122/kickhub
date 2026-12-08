@@ -9,6 +9,7 @@ use App\Models\PencapaianPemain;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Schema;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\XLSX\Writer as XLSXWriter;
 use Tests\TestCase;
@@ -24,11 +25,38 @@ class TechnicalOfficialRosterControllerTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.dashboard'))
             ->assertOk()
-            ->assertSee('Player Management')
+            ->assertSee(__('Player Management'))
             ->assertSee('href="'.route('technical-official.players.index').'"', false)
-            ->assertSee('Coach Management')
+            ->assertSee(__('Coach Management'))
             ->assertSee('href="'.route('technical-official.coaches.index').'"', false)
             ->assertDontSee('Team Rosters');
+    }
+
+    public function test_database_uses_negeri_and_excludes_unneeded_player_columns(): void
+    {
+        $teamColumns = Schema::getColumnListing('pasukan');
+        $playerColumns = Schema::getColumnListing('pemain');
+
+        $this->assertContains('negeri', $teamColumns);
+        $this->assertNotContains('nama_kolej', $teamColumns);
+        $this->assertSame([], array_intersect([
+            'alamat',
+            'program',
+            'no_daftar_sekolah',
+            'no_giliran_peperiksaan',
+            'bangsa',
+            'agama',
+            'jantina',
+            'tarikh_lahir',
+            'no_telefon_rumah',
+            'no_telefon_bimbit',
+            'alahan',
+            'kesihatan',
+            'nama_penjaga',
+            'no_ic_penjaga',
+            'telefon_pejabat_penjaga',
+            'telefon_bimbit_penjaga',
+        ], $playerColumns));
     }
 
     public function test_player_and_coach_management_pages_show_only_their_own_functions(): void
@@ -45,25 +73,32 @@ class TechnicalOfficialRosterControllerTest extends TestCase
         $this->actingAs($official)
             ->get(route('technical-official.players.index'))
             ->assertOk()
-            ->assertSee('Player Management')
+            ->assertSee(__('Player Management'))
             ->assertSee('href="'.route('technical-official.players.teams.show', $team).'"', false);
 
         $this->get(route('technical-official.players.teams.show', $team))
             ->assertOk()
             ->assertSee('Listed Player')
-            ->assertSee('Add player')
+            ->assertDontSee('Export Borang')
+            ->assertDontSee('Export coach registration form')
+            ->assertSee(__('Add player'))
+            ->assertSee('name="player_image"', false)
+            ->assertDontSee('name="player_address"', false)
+            ->assertDontSee('name="health[currently_treated]"', false)
             ->assertDontSee('Listed Coach')
             ->assertDontSee('Add coach');
 
         $this->get(route('technical-official.coaches.index'))
             ->assertOk()
-            ->assertSee('Coach Management')
+            ->assertSee(__('Coach Management'))
             ->assertSee('href="'.route('technical-official.coaches.teams.show', $team).'"', false);
 
         $this->get(route('technical-official.coaches.teams.show', $team))
             ->assertOk()
             ->assertSee('Listed Coach')
-            ->assertSee('Add coach')
+            ->assertDontSee('Export Borang')
+            ->assertDontSee('Export coach registration form')
+            ->assertSee(__('Add coach'))
             ->assertDontSee('Listed Player')
             ->assertDontSee('Add player');
     }
@@ -83,13 +118,14 @@ class TechnicalOfficialRosterControllerTest extends TestCase
                 'player_position' => 'Midfielder',
             ])
             ->assertRedirect(route('technical-official.players.teams.show', $team))
-            ->assertSessionHas('status', 'Player added successfully.');
+            ->assertSessionHas('status', __('Player added successfully.'));
 
         $this->assertDatabaseHas('pemain', [
             'id_pasukan' => $team->id,
             'nama' => 'New Player',
             'no_ic' => '123456789012',
             'no_jersi' => 12,
+            'umur' => 21,
             'role_pemain' => 'Captain',
             'position' => 'Midfielder',
         ]);
@@ -99,7 +135,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
             'coach_age' => 42,
         ])
             ->assertRedirect(route('technical-official.coaches.teams.show', $team))
-            ->assertSessionHas('status', 'Coach added successfully.');
+            ->assertSessionHas('status', __('Coach added successfully.'));
 
         $this->assertDatabaseHas('jurulatih', [
             'id_pasukan' => $team->id,
@@ -124,7 +160,10 @@ class TechnicalOfficialRosterControllerTest extends TestCase
             ->get(route('technical-official.rosters.players.edit', [$team, $player]))
             ->assertOk()
             ->assertSee('Old Award')
-            ->assertSee('Achievements');
+            ->assertSee(__('Achievements'))
+            ->assertSee('name="player_image"', false)
+            ->assertDontSee('name="address"', false)
+            ->assertDontSee('name="health[currently_treated]"', false);
 
         $this->put(route('technical-official.rosters.players.update', [$team, $player]), [
             'name' => 'Updated Player',
@@ -139,7 +178,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
             ],
         ])
             ->assertRedirect(route('technical-official.rosters.players.edit', [$team, $player]))
-            ->assertSessionHas('status', 'Player details updated successfully.');
+            ->assertSessionHas('status', __('Player details updated successfully.'));
 
         $this->assertDatabaseHas('pemain', [
             'id' => $player->id,
@@ -158,7 +197,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
 
         $this->get(route('teams.show', $team))
             ->assertOk()
-            ->assertSee('Goalkeeper')
+            ->assertSee(__('Goalkeeper'))
             ->assertSee('Cup Winner')
             ->assertSee('National');
     }
@@ -189,7 +228,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
         $this->actingAs($official)
             ->post(route('technical-official.rosters.players.import', $team), ['players_file' => $playerFile])
             ->assertRedirect(route('technical-official.players.teams.show', $team))
-            ->assertSessionHas('status', '1 players imported successfully.');
+            ->assertSessionHas('status', __(':count players imported successfully.', ['count' => 1]));
 
         $this->assertDatabaseHas('pemain', [
             'id_pasukan' => $team->id,
@@ -203,7 +242,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
 
         $this->post(route('technical-official.rosters.coaches.import', $team), ['coaches_file' => $coachFile])
             ->assertRedirect(route('technical-official.coaches.teams.show', $team))
-            ->assertSessionHas('status', '1 coaches imported successfully.');
+            ->assertSessionHas('status', __(':count coaches imported successfully.', ['count' => 1]));
 
         $this->assertDatabaseHas('jurulatih', [
             'id_pasukan' => $team->id,
@@ -228,7 +267,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
         $this->actingAs($official)
             ->post(route('technical-official.rosters.players.import', $team), ['players_file' => $file])
             ->assertRedirect(route('technical-official.players.teams.show', $team))
-            ->assertSessionHas('status', '1 players imported successfully.');
+            ->assertSessionHas('status', __(':count players imported successfully.', ['count' => 1]));
 
         $this->assertDatabaseHas('pemain', [
             'id_pasukan' => $team->id,
@@ -296,7 +335,7 @@ class TechnicalOfficialRosterControllerTest extends TestCase
 
         return Pasukan::create([
             'nama_pasukan' => $name,
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $manager->id,
         ]);
     }

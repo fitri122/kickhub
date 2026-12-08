@@ -31,16 +31,16 @@ class MatchScheduleTest extends TestCase
 
         $response = $this->get(route('schedule'))->assertOk();
 
-        $response->assertSee('Schedule')
+        $response->assertSee(__('Schedule'))
             ->assertDontSee('KickHub tournament centre')
             ->assertDontSee('Scheduled matches')
             ->assertSee('KV Alpha')
             ->assertSee('KV Bravo')
             ->assertSee('KV Charlie')
-            ->assertSee('Group A')
-            ->assertSee('Group B')
-            ->assertSee('Completed')
-            ->assertSee('Upcoming')
+            ->assertSee('Kumpulan A')
+            ->assertSee('Kumpulan B')
+            ->assertSee(__('Completed'))
+            ->assertSee(__('Upcoming'))
             ->assertSee('2 - 1')
             ->assertSee('VS')
             ->assertSee('Test Stadium')
@@ -54,7 +54,7 @@ class MatchScheduleTest extends TestCase
             ->assertSee('hover:bg-gray-50', false)
             ->assertSee('activeDay', false)
             ->assertSee('aria-pressed', false)
-            ->assertSee('aria-label="KV Bravo initials"', false)
+            ->assertSee('aria-label="Inisial KV Bravo"', false)
             ->assertSee('BR');
     }
 
@@ -73,17 +73,17 @@ class MatchScheduleTest extends TestCase
         $this->assertSame(2, $lastMatch->displayNumber());
         $this->get(route('schedule'))
             ->assertOk()
-            ->assertSeeInOrder(['Match #1', 'Match #2'])
-            ->assertDontSee('Match #3');
+            ->assertSeeInOrder(['Perlawanan #1', 'Perlawanan #2'])
+            ->assertDontSee('Perlawanan #3');
         $this->get(route('matches.show', $lastMatch))
             ->assertOk()
-            ->assertSee('Match #2');
+            ->assertSee('Perlawanan #2');
 
         $newMatch = $this->createMatch($group, $alpha, $bravo, '2026-11-16');
 
         $this->get(route('schedule'))
             ->assertOk()
-            ->assertSeeInOrder(['Match #1', 'Match #2', 'Match #3']);
+            ->assertSeeInOrder(['Perlawanan #1', 'Perlawanan #2', 'Perlawanan #3']);
         $this->assertModelExists($firstMatch);
         $this->assertModelExists($newMatch);
     }
@@ -106,7 +106,7 @@ class MatchScheduleTest extends TestCase
         $this->actingAs($technicalOfficial)
             ->get(route('schedule'))
             ->assertOk()
-            ->assertSee('Manage Matches')
+            ->assertSee(__('Manage Matches'))
             ->assertSee(route('technical-official.matches.index'), false);
     }
 
@@ -141,19 +141,19 @@ class MatchScheduleTest extends TestCase
 
         $response = $this->get(route('matches.show', $match))->assertOk();
 
-        $response->assertSee('Match Details')
-            ->assertSee('Back to Schedule')
+        $response->assertSee(__('Match Details'))
+            ->assertSee(__('Back to Schedule'))
             ->assertSee(route('schedule'))
             ->assertSee('2 - 1')
-            ->assertSee('Completed')
-            ->assertSee('Group A')
-            ->assertSee('Top Scorer')
+            ->assertSee(__('Completed'))
+            ->assertSee('Kumpulan A')
+            ->assertSee(__('Goal Scorers'))
             ->assertSee('Other Scorer')
-            ->assertSee('2 goals')
-            ->assertSee('1 goal')
-            ->assertSee('Goal minute not recorded')
-            ->assertSee('Yellow card')
-            ->assertSee('Red card')
+            ->assertSee('2 jaringan')
+            ->assertSee('1 jaringan')
+            ->assertSee(__('Goal minute not recorded'))
+            ->assertSee(__('Yellow card'))
+            ->assertSee(__('Red card'))
             ->assertSeeInOrder([
                 'data-match-minute="15"',
                 'data-match-minute="70"',
@@ -172,9 +172,9 @@ class MatchScheduleTest extends TestCase
         $this->get(route('matches.show', $match))
             ->assertOk()
             ->assertSee('VS')
-            ->assertSee('Upcoming')
-            ->assertSee('No goals have been recorded for this match.')
-            ->assertSee('No match events have been recorded.')
+            ->assertSee(__('Upcoming'))
+            ->assertSee(__('No goals have been recorded for this match.'))
+            ->assertSee(__('No match events have been recorded.'))
             ->assertDontSee('0 - 0');
     }
 
@@ -191,7 +191,7 @@ class MatchScheduleTest extends TestCase
 
         return Pasukan::create([
             'nama_pasukan' => $name,
-            'nama_kolej' => 'Melaka',
+            'negeri' => 'Melaka',
             'id_pengurus' => $manager->id,
             'id_kumpulan' => $group->id,
             'logo' => $logo,

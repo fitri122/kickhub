@@ -7,7 +7,7 @@
         <section class="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b1236] via-[#172b67] to-[#3157a4] px-6 py-8 text-white shadow-xl sm:px-9 sm:py-10">
             <p class="text-xs font-extrabold uppercase tracking-[0.18em] text-amber-300">{{ __('KICKHUB · TEAM WORKSPACE') }}</p>
             <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">{{ __('Team View') }}</h1>
-            <p class="mt-2 text-blue-100">{{ $team->nama_pasukan }} · {{ $team->nama_kolej }}</p>
+            <p class="mt-2 text-blue-100">{{ $team->nama_pasukan }} · {{ $team->negeri }}</p>
         </section>
 
         <section aria-labelledby="team-management-heading">
