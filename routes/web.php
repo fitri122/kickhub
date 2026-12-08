@@ -96,11 +96,9 @@ Route::middleware(['auth', 'verified', 'role:team_manager'])
         Route::get('/players', 'showManagedPlayers')->name('players.index');
         Route::get('/coaches', 'showManagedCoaches')->name('coaches.index');
         Route::get('/players/{pemain}/edit', 'editManagedPlayer')->name('players.edit');
-        Route::post('/players', 'storeManagedPlayer')->name('players.store');
         Route::put('/players/{pemain}', 'updateManagedPlayer')->name('players.update');
         Route::delete('/players/delete-all', 'destroyAllManagedPlayers')->name('players.destroy-all');
         Route::delete('/players/{pemain}', 'destroyManagedPlayer')->name('players.destroy');
-        Route::post('/coaches', 'storeManagedCoach')->name('coaches.store');
         Route::put('/coaches/{jurulatih}', 'updateManagedCoach')->name('coaches.update');
         Route::delete('/coaches/delete-all', 'destroyAllManagedCoaches')->name('coaches.destroy-all');
         Route::delete('/coaches/{jurulatih}', 'destroyManagedCoach')->name('coaches.destroy');
